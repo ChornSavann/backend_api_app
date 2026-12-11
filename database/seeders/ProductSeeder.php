@@ -35,7 +35,7 @@ class ProductSeeder extends Seeder
                 'barcode' => '8800000000011',
                 'cost_price' => 980.00,
                 'selling_price' => 1149.00,
-                'stock_quantity' => 25,
+                'stock_quantity' => 0,
                 'alert_quantity' => 5,
                 'image' => 'products/iphone-16-pro.png',
                 'description' => 'Apple iPhone 16 Pro 256GB factory unlocked.',
@@ -50,7 +50,7 @@ class ProductSeeder extends Seeder
                 'barcode' => '8800000000028',
                 'cost_price' => 940.00,
                 'selling_price' => 1099.00,
-                'stock_quantity' => 18,
+                'stock_quantity' => 0,
                 'alert_quantity' => 5,
                 'image' => 'products/galaxy-s25-ultra.png',
                 'description' => 'Samsung Galaxy S25 Ultra with S Pen.',
@@ -65,7 +65,7 @@ class ProductSeeder extends Seeder
                 'barcode' => '8800000000035',
                 'cost_price' => 1350.00,
                 'selling_price' => 1599.00,
-                'stock_quantity' => 10,
+                'stock_quantity' => 0,
                 'alert_quantity' => 3,
                 'image' => 'products/rog-zephyrus-g14.png',
                 'description' => 'Compact gaming laptop with high-refresh display.',
@@ -80,7 +80,7 @@ class ProductSeeder extends Seeder
                 'barcode' => '8800000000042',
                 'cost_price' => 175.00,
                 'selling_price' => 219.00,
-                'stock_quantity' => 14,
+                'stock_quantity' => 0,
                 'alert_quantity' => 4,
                 'image' => 'products/msi-b760.png',
                 'description' => 'DDR5 ATX motherboard with Wi-Fi and 2.5G LAN.',
@@ -95,7 +95,7 @@ class ProductSeeder extends Seeder
                 'barcode' => '8800000000059',
                 'cost_price' => 1220.00,
                 'selling_price' => 1449.00,
-                'stock_quantity' => 8,
+                'stock_quantity' => 0,
                 'alert_quantity' => 2,
                 'image' => 'products/thinkpad-x1.png',
                 'description' => 'Lightweight business ultrabook.',
@@ -110,7 +110,7 @@ class ProductSeeder extends Seeder
                 'barcode' => '8800000000066',
                 'cost_price' => 78.00,
                 'selling_price' => 99.00,
-                'stock_quantity' => 30,
+                'stock_quantity' => 0,
                 'alert_quantity' => 6,
                 'image' => 'products/mx-master-3s.png',
                 'description' => 'Wireless ergonomic mouse with quiet clicks.',
@@ -120,6 +120,7 @@ class ProductSeeder extends Seeder
 
         foreach ($products as $product) {
             $slug = Str::slug($product['name'] . '-' . $product['sku']);
+            $existing = DB::table('products')->where('sku', $product['sku'])->first();
 
             DB::table('products')->updateOrInsert(
                 ['sku' => $product['sku']],
@@ -132,13 +133,14 @@ class ProductSeeder extends Seeder
                     'barcode' => $product['barcode'],
                     'cost_price' => $product['cost_price'],
                     'selling_price' => $product['selling_price'],
-                    'stock_quantity' => $product['stock_quantity'],
+                    // Keep existing stock if the row already exists; default to 0 for new rows
+                    'stock_quantity' => $existing ? $existing->stock_quantity : 0,
                     'alert_quantity' => $product['alert_quantity'],
                     'image' => $product['image'],
                     'description' => $product['description'],
                     'is_active' => $product['is_active'],
                     'updated_at' => $now,
-                    'created_at' => DB::raw('COALESCE(created_at, VALUES(created_at))'),
+                    'created_at' => $existing ? $existing->created_at : $now,
                 ]
             );
         }
