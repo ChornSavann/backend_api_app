@@ -46,7 +46,6 @@
 # volumes:
 #   dbdata:
 #     driver: local
-
 services:
   app:
     build:
@@ -83,6 +82,11 @@ services:
     image: mysql:8.0
     container_name: laravel_mysql
     restart: unless-stopped
+    command: >
+      --innodb-buffer-pool-size=128M
+      --innodb-log-buffer-size=8M
+      --performance-schema=OFF
+      --max-connections=50
     environment:
       MYSQL_DATABASE: ${DB_DATABASE}
       MYSQL_USER: ${DB_USERNAME}
@@ -93,10 +97,11 @@ services:
     volumes:
       - dbdata:/var/lib/mysql
     healthcheck:
-      test: [ "CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent" ]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_ROOT_PASSWORD\" mysqladmin ping -h 127.0.0.1 -u root --silent"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
+      start_period: 30s
     networks:
       - laravel
 
