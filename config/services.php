@@ -41,4 +41,8 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URL'),
     ],
 
+    'jwt' => [
+        'secret' => env('JWT_SECRET'),
+        'ttl'    => env('JWT_TTL', 86400),
+    ],
 ];
