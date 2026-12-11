@@ -1,6 +1,5 @@
 FROM php:8.2-fpm
 
-# Install system dependencies & PHP extensions required for Laravel & MySQL
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     curl \
@@ -12,8 +11,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring exif pcntl bcmath gd \
     && rm -rf /var/lib/apt/lists/*
 
-# Get latest Composer
-COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+# Install Composer directly (avoids Podman COPY --from image lookup issue)
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 WORKDIR /var/www
 
