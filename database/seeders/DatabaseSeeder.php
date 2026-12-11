@@ -25,6 +25,9 @@ class DatabaseSeeder extends Seeder
             BrandSeeder::class,
             CategorySeeder::class,
             UnitSeeder::class,
+            SupplierSeeder::class,
+            StoreSeeder::class,
+            TableSeeder::class,
             ProductSeeder::class,
         ]);
 
