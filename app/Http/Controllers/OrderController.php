@@ -36,9 +36,37 @@ class OrderController extends Controller
     public function create() {}
 
 
+    // public function store(Request $request): JsonResponse
+    // {
+    //     $request->validate([
+    //         'order_number'   => 'required|string|unique:orders',
+    //         'user_id'        => 'required|integer',
+    //         'subtotal'       => 'required|numeric',
+    //         'total_amount'   => 'required|numeric',
+    //         'payment_method' => 'required|string',
+    //         'amount_paid'    => 'required|numeric',
+    //         'change_amount'  => 'required|numeric',
+    //         'items'          => 'required|array|min:1',
+    //     ]);
+
+    //     try {
+    //         $order = $this->orderService->processOrder($request->all());
+    //         return response()->json([
+    //             'success' => true,
+    //             'message' => 'ការទូទាត់ប្រាក់ និងបង្កើតវិក្កយបត្របានជោគជ័យ!',
+    //             'data'    => $order
+    //         ], 200);
+    //     } catch (\Exception $e) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'មានបញ្ហា៖ ' . $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
+    
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
+        $validated = $request->validate([
             'order_number'   => 'required|string|unique:orders',
             'user_id'        => 'required|integer',
             'subtotal'       => 'required|numeric',
@@ -47,23 +75,32 @@ class OrderController extends Controller
             'amount_paid'    => 'required|numeric',
             'change_amount'  => 'required|numeric',
             'items'          => 'required|array|min:1',
+
+            // ការពារសម្រាប់ App (nullable) និង Web (មាន table_id ឬ table_name)
+            'table_id'       => 'nullable|integer|exists:tables,id',
+            'table_name'     => 'nullable|string|max:100',
         ]);
 
         try {
-            $order = $this->orderService->processOrder($request->all());
+            $payload = array_merge($request->all(), [
+                'table_id'   => $validated['table_id'] ?? null,
+                'table_name' => isset($validated['table_name']) ? trim($validated['table_name']) : null,
+            ]);
+
+            $order = $this->orderService->processOrder($payload);
+
             return response()->json([
                 'success' => true,
                 'message' => 'ការទូទាត់ប្រាក់ និងបង្កើតវិក្កយបត្របានជោគជ័យ!',
-                'data'    => $order
+                'data'    => $order,
             ], 200);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'មានបញ្ហា៖ ' . $e->getMessage()
+                'message' => 'មានបញ្ហា៖ ' . $e->getMessage(),
             ], 500);
         }
     }
-
     public function showInvoice(int $id): JsonResponse
     {
         try {
@@ -127,7 +164,7 @@ class OrderController extends Controller
         //
     }
 
-    
+
     public function getDeliveryOrders(): JsonResponse
     {
         $orders = $this->orderService->fetchDeliveryOrders();
@@ -140,7 +177,7 @@ class OrderController extends Controller
 
 
 
-    public function updateDeliveryStatus(Request $request,int $id):JsonResponse
+    public function updateDeliveryStatus(Request $request, int $id): JsonResponse
     {
         $request->validate([
             'status' => 'required|in:pending,preparing,picked_up,on_the_way,completed,cancelled'
@@ -162,14 +199,14 @@ class OrderController extends Controller
         ], $result['status']);
     }
 
-    public function completeDelivery(Request $request,int $id):JsonResponse
+    public function completeDelivery(Request $request, int $id): JsonResponse
     {
-       
+
         $request->validate([
-            'status' => 'required|string',         
-            'payment_method' => 'required|string', 
-            'amount_paid' => 'required|numeric',   
-            'change_amount' => 'required|numeric', 
+            'status' => 'required|string',
+            'payment_method' => 'required|string',
+            'amount_paid' => 'required|numeric',
+            'change_amount' => 'required|numeric',
         ]);
 
         $result = $this->orderService->completeDeliveryProcess($id, $request->all());
@@ -189,7 +226,7 @@ class OrderController extends Controller
         ], $result['status']);
     }
 
-    public function updateDeliveryPaymentAndStatus(Request $request,int $deliveryId): JsonResponse
+    public function updateDeliveryPaymentAndStatus(Request $request, int $deliveryId): JsonResponse
     {
 
         $result = $this->orderService->cancelDelivery($deliveryId);

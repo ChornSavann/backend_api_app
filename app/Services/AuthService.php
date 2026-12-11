@@ -26,39 +26,6 @@ class AuthService implements AuthServiceInterface
         return $this->authRepository->getAllUsers();
     }
 
-
-
-    // public function login(string $email, string $password): array
-    // {
-    //     $user = $this->authRepository->findByEmail($email);
-
-    //     if (!$user) {
-    //         throw ValidationException::withMessages([
-    //             'email' => ['The email address you entered is incorrect.'],
-    //         ]);
-    //     }
-
-    //     if (!Hash::check($password, $user->password)) {
-    //         throw ValidationException::withMessages([
-    //             'password' => ['The password you entered is incorrect.'],
-    //         ]);
-    //     }
-    //     $user->tokens()->delete();
-    //     AuthLog::updateOrCreate(
-    //         ['user_id' => $user->id],
-    //         [
-    //             'action' => 'LOGIN',
-    //             'timestamp' => Carbon::now(),
-    //         ]
-    //     );
-    //     $token = $user->createToken('login_token')->plainTextToken;
-
-    //     return [
-    //         'token' => $token,
-    //         'user' => $user,
-    //     ];
-    // }
-
     public function login(string $email, string $password): array
     {
 
@@ -91,14 +58,9 @@ class AuthService implements AuthServiceInterface
         );
 
         $token = $user->createToken('login_token')->plainTextToken;
-        // $token = $user->createToken('login_token', ['*'], now()->addDays(30))
-        // ->plainTextToken;
-        // $permissions = $user->role && $user->role->permissions
-        //     ? $user->role->permissions->pluck('name')->toArray()
-        //     : [];
         $permissions = $user->role->permissions
-        ? $user->role->permissions->pluck('name')->toArray()
-        : [];
+            ? $user->role->permissions->pluck('name')->toArray()
+            : [];
         return [
             'token' => $token,
             'user' => [

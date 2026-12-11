@@ -47,6 +47,20 @@ class ReportController extends Controller
             'data' => $dailyReport
         ]);
     }
+    
+    public function DailyReport01(Request $request): JsonResponse
+    {
+        // 🟢 សាកល្បង Query ផ្ទាល់ត្រង់នេះមើលថាតើវាចេញ Object customer មកអត់?
+        $dailyReport = Order::with('customer')
+            ->where('status', '!=', 'cancelled')
+            ->orderBy('created_at', 'DESC')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $dailyReport
+        ]);
+    }
 
     public function WeeklyReport(Request $request): JsonResponse
     {
@@ -68,10 +82,10 @@ class ReportController extends Controller
         ]);
     }
 
-    public function YearlyReport(Request $request):jsonResponse
+    public function YearlyReport(Request $request): jsonResponse
     {
         try {
-        
+
             $yearlyData = $this->reportService->YearlyReport($request->all());
 
             return response()->json([
@@ -87,7 +101,7 @@ class ReportController extends Controller
         }
     }
 
-    public function getReportById($id): JsonResponse
+    public function getReportById(int $id): JsonResponse
     {
         $report = $this->reportService->getReportById($id);
         return response()->json([
@@ -148,7 +162,7 @@ class ReportController extends Controller
         ]);
     }
 
-    public function purchaseHistoryReportbyid($purchaseId, Request $request): JsonResponse
+    public function purchaseHistoryReportbyid(int $purchaseId, Request $request): JsonResponse
     {
         $data = $request->all();
         $result = $this->reportService->purchaseHistoryReportbyid($purchaseId, $data);
@@ -159,7 +173,7 @@ class ReportController extends Controller
         ]);
     }
 
-    public function customerHistoryReport($customerId, Request $request): JsonResponse
+    public function customerHistoryReport(int $customerId, Request $request): JsonResponse
     {
         $data = $request->all();
         $result = $this->reportService->customerHistoryReport($customerId, $data);
@@ -204,7 +218,7 @@ class ReportController extends Controller
     }
 
 
-    public function getProductsByMonth(Request $request):jsonResponse
+    public function getProductsByMonth(Request $request): jsonResponse
     {
         $year = $request->input('year');
         $month = $request->input('month');
@@ -260,8 +274,8 @@ class ReportController extends Controller
         }
     }
 
-    
-    public function getAllOrders():jsonResponse
+
+    public function getAllOrders(): jsonResponse
     {
         $orders = $this->reportService->getAllOrders();
 
@@ -270,7 +284,7 @@ class ReportController extends Controller
             'data' => $orders
         ], 200);
     }
-    public function showInvoice($orderId):jsonResponse
+    public function showInvoice(int $orderId): jsonResponse
     {
         $invoiceData = $this->reportService->showInvoice($orderId);
 

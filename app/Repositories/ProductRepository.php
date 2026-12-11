@@ -12,7 +12,7 @@ class ProductRepository implements ProductInterface
 {
     public function getAllProducts()
     {
-        return Product::with(['category', 'brand', 'unit'])->latest()->get();
+        return Product::with(['category', 'brand', 'unit'])->latest('created_at')->get();
     }
 
     public function getProductsWithMinQty()
@@ -20,7 +20,7 @@ class ProductRepository implements ProductInterface
 
         return Product::with(['category', 'brand', 'unit'])
             ->where('stock_quantity', '>=', 10)
-            ->latest()
+            ->latest('created_at')
             ->get();
     }
 

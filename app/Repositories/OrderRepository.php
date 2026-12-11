@@ -14,7 +14,7 @@ use App\RepositoryInterface\OrderInterface;
 
 class OrderRepository implements OrderInterface
 {
-    protected $orderModel;
+    protected Order $orderModel;
 
     public function __construct(Order $orderModel)
     {
@@ -38,7 +38,7 @@ class OrderRepository implements OrderInterface
             ->get();
     }
 
-    public function getOrderById($id)
+    public function getOrderById(int $id)
     {
 
         $order = $this->orderModel->with(['details.product', 'customer', 'user', 'payment', 'delivery'])->find($id);
@@ -65,26 +65,26 @@ class OrderRepository implements OrderInterface
         OrderDetail::create($data);
     }
 
-    public function updateOrder($id, array $data)
+    public function updateOrder(int $id, array $data)
     {
         $order = $this->orderModel->findOrFail($id);
         $order->update($data);
         return $order;
     }
 
-    public function deleteOrder($id)
+    public function deleteOrder(int $id)
     {
         $order = $this->orderModel->findOrFail($id);
         return $order->delete();
     }
 
-    public function showInvoice($orderId)
+    public function showInvoice(int $orderId)
     {
         return Order::with(['invoice.items.product', 'customer', 'user', 'payment','order'])
             ->findOrFail($orderId);
     }
 
-    public function findById($deliveryId)
+    public function findById(int $deliveryId)
     {
         return Delivery::find($deliveryId);
     }

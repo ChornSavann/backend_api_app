@@ -124,4 +124,9 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+
+    'allowed_origins' => [
+        'https://your-frontend.vercel.app',
+    ],
+    'supports_credentials' => true,
 ];

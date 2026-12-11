@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Customer;
 use App\Models\Expense;
+use GuzzleHttp\Psr7\Query;
 use Illuminate\Support\Facades\Log;
 
 class ReportRepository implements ReportInterface
@@ -60,7 +61,6 @@ class ReportRepository implements ReportInterface
         } else {
             $query->whereDate('created_at', now());
         }
-
         return $query->orderBy('created_at', 'DESC')->get();
     }
 
@@ -80,7 +80,8 @@ class ReportRepository implements ReportInterface
 
     public function MonthlyReport($filters)
     {
-        $query = Order::query();
+        // $query = Order::query();
+        $query = Order::with(['customer', 'payment', 'user', 'store', 'details.product']);
 
         if (!empty($filters['year'])) {
             $query->whereYear('created_at', $filters['year']);

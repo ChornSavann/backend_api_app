@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -24,9 +25,15 @@ class Delivery extends Model
         'customer_lat',
         'customer_lng',
     ];
-
+    protected $casts = [
+        'delivery_fee' => 'float',
+        'store_lat'    => 'float',
+        'store_lng'    => 'float',
+        'customer_lat' => 'float',
+        'customer_lng' => 'float',
+    ];
     // 🔗 ទំនាក់ទំនង៖ Delivery មួយជាកម្មសិទ្ធិរបស់ Order មួយ
-   public function order()
+    public function order()
     {
         return $this->belongsTo(Order::class, 'order_id', 'id');
     }

@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
-    protected $productService;
+    protected  ProductService $productService;
     public function __construct(ProductService $productService)
     {
         $this->productService = $productService;
@@ -43,7 +43,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    public function show($id): JsonResponse
+    public function show(int $id): JsonResponse
     {
         $product = $this->productService->getProductById($id);
         return response()->json([
@@ -95,7 +95,7 @@ class ProductController extends Controller
     }
 
 
-    public function getCategorybyId($id): JsonResponse
+    public function getCategorybyId(int $id): JsonResponse
     {
         $categories = $this->productService->getCategorybyId($id);
         return response()->json([
@@ -104,7 +104,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    public function getProductsByBrandId($id): JsonResponse
+    public function getProductsByBrandId(int $id): JsonResponse
     {
         $products = $this->productService->getBrandById($id);
         return response()->json([
@@ -131,7 +131,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    public function getProductsByCategoryId($category_id): JsonResponse
+    public function getProductsByCategoryId(int $category_id): JsonResponse
     {
 
         if ($category_id == 0) {
@@ -146,7 +146,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    public function update(Request $request, $id): JsonResponse
+    public function update(Request $request,int $id): JsonResponse
     {
         $request->validate([
             'name'           => 'sometimes|required|string|max:255',
@@ -205,7 +205,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    public function destroy($id): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
         try {
             $this->productService->deleteProduct($id);
@@ -222,7 +222,7 @@ class ProductController extends Controller
     }
 
 
-    public function getByBarcode($barcode)
+    public function getByBarcode(int $barcode)
     {
         try {
             $product = $this->productService->getProductByBarcode($barcode);

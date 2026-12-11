@@ -20,7 +20,17 @@ class RoleController extends Controller
         ], 200);
     }
 
-    public function getrolewithpermissions($id): JsonResponse
+    public function rolewithpermission()
+    {
+        
+        $roles = Role::with('permissions')->get();
+        return response()->json([
+            'success' => true,
+            'data'    => $roles
+        ]);
+    }
+
+    public function getrolewithpermissions(int $id): JsonResponse
     {
         try {
             $role = Role::with('permissions')->findOrFail($id);
@@ -37,7 +47,7 @@ class RoleController extends Controller
             ], 404);
         }
     }
-    
+
     public function store(Request $request): JsonResponse
     {
         $request->validate([
@@ -152,8 +162,8 @@ class RoleController extends Controller
         }
     }
 
-    // Laravel Controller
-    public function getUserPermissions($userId)
+
+    public function getUserPermissions(int $userId)
     {
         $user = User::with('permissions', 'role.permissions')->findOrFail($userId);
 
@@ -161,8 +171,94 @@ class RoleController extends Controller
             'success' => true,
             'user_id' => $user->id,
             'role'    => $user->role->name ?? 'Cashier',
-            // បញ្ជី permissions ទាំងអស់ដែល user នេះមាន
             'permissions' => $user->getAllPermissions()->pluck('name')
         ]);
+    }
+
+  
+    public function createrole(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|unique:roles,name',
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'exists:permissions,id',
+        ]);
+
+        try {
+          
+            $role = Role::create([
+                'name' => $request->name,
+            ]);
+
+        
+            if ($request->has('permissions')) {
+                $role->permissions()->sync($request->permissions);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'បានបង្កើតតួនាទី (Role) ថ្មីដោយជោគជ័យ!',
+                'data'    => $role->load('permissions'),
+            ], 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'បរាជ័យក្នុងការបង្កើត Role៖ ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+   
+    public function updaterole(Request $request,int $id)
+    {
+        $request->validate([
+            'name' => 'required|string|unique:roles,name,' . $id,
+            'permissions' => 'nullable|array',
+            'permissions.*' => 'exists:permissions,id',
+        ]);
+
+        try {
+            $role = Role::findOrFail($id);
+            $role->update([
+                'name' => $request->name,
+            ]);
+
+            if ($request->has('permissions')) {
+                $role->permissions()->sync($request->permissions);
+            } else {
+                $role->permissions()->detach(); 
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'បានកែប្រែតួនាទីដោយជោគជ័យ!',
+                'data'    => $role->load('permissions'),
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'បរាជ័យក្នុងការកែប្រែ Role៖ ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    // 🟢 លុប Role
+    public function delete(int $id)
+    {
+        try {
+            $role = Role::findOrFail($id);
+            $role->permissions()->detach(); 
+            $role->delete();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'បានលុបតួនាទីដោយជោគជ័យ!',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'បរាជ័យក្នុងការលុប Role៖ ' . $e->getMessage(),
+            ], 500);
+        }
     }
 }

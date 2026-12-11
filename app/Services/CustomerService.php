@@ -1,10 +1,13 @@
 <?php
 namespace App\Services;
+
+use App\RepositoryInterface\CustomerInterface;
+
 class CustomerService implements \App\Services\Interface\CustomerServiceInterface
 {
-    protected $customerRepository;
+    protected CustomerInterface $customerRepository;
 
-    public function __construct(\App\RepositoryInterface\CustomerInterface $customerRepository)
+    public function __construct(CustomerInterface $customerRepository)
     {
         $this->customerRepository = $customerRepository;
     }
@@ -14,7 +17,7 @@ class CustomerService implements \App\Services\Interface\CustomerServiceInterfac
         return $this->customerRepository->getAllCustomers();
     }
 
-    public function getCustomerById($id)
+    public function getCustomerById(int $id)
     {
         return $this->customerRepository->getCustomerById($id);
     }
@@ -24,22 +27,22 @@ class CustomerService implements \App\Services\Interface\CustomerServiceInterfac
         return $this->customerRepository->createCustomer($data);
     }
 
-    public function updateCustomer($id, array $data)
+    public function updateCustomer(int $id, array $data)
     {
         return $this->customerRepository->updateCustomer($id, $data);
     }
 
-    public function deleteCustomer($id)
+    public function deleteCustomer(int $id)
     {
         return $this->customerRepository->deleteCustomer($id);
     }
 
-    public function getCustomerByPhone($phone)
+    public function getCustomerByPhone(string $phone)
     {
         return $this->customerRepository->getCustomerByPhone($phone);
     }
 
-    public function getCustomerWithOrders($id)
+    public function getCustomerWithOrders(int $id)
     {
         $customer = $this->customerRepository->getCustomerById($id);
 

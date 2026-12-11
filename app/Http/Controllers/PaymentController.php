@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Payment;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class PaymentController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $query = Payment::with('order')->orderByDesc('id');
+
+        if ($request->filled('payment_method')) {
+            $query->where('payment_method', $request->string('payment_method'));
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status'));
+        }
+
+        $payments = $query->get();
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => $payments,
+        ]);
+    }
+
+    /**
+     * GET /api/payments/summary-today
+     * សង្ខេបការទទួលប្រាក់ប្រចាំថ្ងៃ (Cash, KHQR/QR, Card, Bank Transfer)
+     */
+    public function summaryToday(Request $request): JsonResponse
+    {
+        $date = $request->input('date', now()->toDateString());
+
+        $rows = DB::table('payments')
+            ->leftJoin('orders', 'payments.order_id', '=', 'orders.id')
+            ->where(function ($q) use ($date) {
+                $q->whereDate('payments.created_at', $date)
+                    ->orWhere(function ($q2) use ($date) {
+                        $q2->whereNull('payments.created_at')
+                            ->whereDate('orders.created_at', $date);
+                    });
+            })
+            ->where(function ($q) {
+                $q->whereNull('payments.status')
+                    ->orWhereNotIn(DB::raw('LOWER(payments.status)'), ['failed', 'cancelled', 'canceled', 'refunded']);
+            })
+            ->select(
+                'payments.payment_method',
+                'payments.amount',
+                'payments.change_amount'
+            )
+            ->get();
+
+        $cash = 0.0;
+        $qr = 0.0;
+        $card = 0.0;
+        $bankTransfer = 0.0;
+
+        foreach ($rows as $row) {
+            $method = strtolower(trim((string) ($row->payment_method ?? 'cash')));
+            $rawAmount = (float) ($row->amount ?? 0);
+            $change = (float) ($row->change_amount ?? 0);
+
+            // សម្រាប់សាច់ប្រាក់ បើ amount រួមទាំងលុយអាប់ និង change_amount > 0 អាចកែតាម logic POS របស់អ្នក
+            $netAmount = $method === 'cash' && $change > 0 && $rawAmount >= $change
+                ? max(0.0, $rawAmount - $change)
+                : $rawAmount;
+
+            if (str_contains($method, 'khqr') || str_contains($method, 'bakong') || str_contains($method, 'qr')) {
+                $qr += $netAmount;
+            } elseif (str_contains($method, 'card') || str_contains($method, 'visa') || str_contains($method, 'master')) {
+                $card += $netAmount;
+            } elseif (str_contains($method, 'bank') || str_contains($method, 'transfer') || str_contains($method, 'aba') || str_contains($method, 'acleda')) {
+                $bankTransfer += $netAmount;
+            } else {
+                $cash += $netAmount;
+            }
+        }
+
+        $cash = round($cash, 2);
+        $qr = round($qr, 2);
+        $card = round($card, 2);
+        $bankTransfer = round($bankTransfer, 2);
+        $total = round($cash + $qr + $card + $bankTransfer, 2);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'date'          => $date,
+                'cash'          => $cash,
+                'qr'            => $qr,
+                'khqr'          => $qr,
+                'card'          => $card,
+                'bank_transfer' => $bankTransfer,
+                'total'         => $total,
+            ],
+        ]);
+    }
+}

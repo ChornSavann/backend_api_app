@@ -20,4 +20,15 @@ class AuthLog extends Model
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
+    public function role()
+    {
+        return $this->hasOneThrough(
+            Role::class,
+            User::class,
+            'id',      // Foreign key on users table
+            'id',      // Foreign key on roles table
+            'user_id', // Local key on auth_logs table
+            'role_id'  // Local key on users table
+        );
+    }
 }

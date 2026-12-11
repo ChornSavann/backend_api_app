@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\subUnits;
 
 class Units extends Model
 {
@@ -22,13 +23,13 @@ class Units extends Model
     // ទំនាក់ទំនង៖ ខ្នាតធំអាចទាក់ទងទៅខ្នាតមូលដ្ឋាន (Base Unit)
     public function baseUnit()
     {
-        return $this->belongsTo(Unit::class, 'base_unit_id');
+        return $this->belongsTo(Units::class, 'base_unit_id');
     }
 
     // ទំនាក់ទំនង៖ ខ្នាតមួយអាចមានខ្នាតកូនៗផ្សេងទៀតយោងមកលើវា
     public function subUnits()
     {
-        return $this->hasMany(Unit::class, 'base_unit_id');
+        return $this->hasMany(Units::class, 'base_unit_id');
     }
 
     // ទំនាក់ទំនង៖ Unit មួយអាចប្រើប្រាស់ក្នុង Products ច្រើន

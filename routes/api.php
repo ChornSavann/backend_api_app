@@ -23,39 +23,86 @@
     use App\Http\Controllers\ProductpromotionController;
     use App\Http\Controllers\ExpireProductController;
     use App\Http\Controllers\TelegramAuthController;
+    use App\Http\Controllers\ReportfinanceController;
+    use App\Http\Controllers\VendorInvoiceController;
+    use App\Http\Controllers\StockAdjustmentController;
+    use App\Http\Controllers\DeliveryController;
+    use App\Http\Controllers\TableController;
+    use App\Http\Controllers\CashShiftController;
+    use App\Http\Controllers\PaymentController;
+    use App\Http\Controllers\CategorySpendingController;
 
     Route::post('/telegram/login', [TelegramAuthController::class, 'verifyAndLogin']);
-    
+    Route::middleware('jwt.auth')->group(function () {
+        Route::get('/me', function (\Illuminate\Http\Request $request) {
+            $user = $request->user()->load('role:id,name');
+            return response()->json([
+                'success' => true,
+                'user'    => [
+                    'id'        => $user->id,
+                    'name'      => $user->name,
+                    'phone'     => $user->phone,
+                    'email'     => $user->email,
+                    'role_id'   => $user->role_id,
+                    'role'      => $user->role?->name,
+                    'image_url' => $user->image_url ?? $user->image ?? '',
+                ],
+            ]);
+        });
+
+        // ✅ Endpoint សម្រាប់ ProfilePage ទាញព័ត៌មាន user ពេញលេញ (រួមទាំង phone)
+        Route::get('/profile', [AuthController::class, 'getProfile']);
+        Route::get('/user-profile', [AuthController::class, 'getProfile']);
+    });
+
+
+    Route::middleware('jwt.auth')->post('/logout', [AuthController::class, 'logout']);
+    Route::post('/users/{id}/force-logoutuser', [AuthController::class, 'adminForceLogoutUser']);
+    Route::middleware('jwt.auth')->post('/refresh-token', [AuthController::class, 'refreshToken']);
     Route::post('/login-user', [AuthController::class, 'login'])->middleware('throttle:5,1');
-    
+    Route::post('/auth/google', [AuthController::class, 'googleLogin']);
+    Route::post('/verify-otp', [AuthController::class, 'verifyOtp']);
+    Route::post('/resend-otp', [AuthController::class, 'resendOtp']);
+    Route::post('/forgot-password/send-otp', [AuthController::class, 'sendResetOtp']);
+    Route::post('/forgot-password/verify-otp', [AuthController::class, 'verifyResetOtp']);
+    Route::post('/forgot-password/reset', [AuthController::class, 'resetPasswordWithOtp']);
     Route::get('/auth/users', [AuthController::class, 'index']);
+    Route::get('/auth/alert-logs', [AuthController::class, 'loginLogs']);
     Route::post('/auth/create-user', [AuthController::class, 'createUser']);
-    Route::middleware('auth:sanctum')->get('/user-profile', [AuthController::class, 'userProfile']);
+
     Route::get('/auth-logs', [AuthController::class, 'getLogs']);
     Route::get('/auth-logs/{id}', [AuthController::class, 'getLogDetail']);
     Route::post('/users/{id}/force-logout', [AuthController::class, 'adminForceLogout']);
     Route::delete('/auth-logs/{id}', [AuthController::class, 'deleteloge']);
-    
-    // protected route requiring the generated token
-    Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-        return $request->user();
-    });
 
-    Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', [AuthController::class, 'logout']);
-        Route::post('/refresh-token', [AuthController::class, 'refreshToken']);
-        Route::get('/profile', [AuthController::class, 'getProfile']);
-    });
-    //Role
+
+    // Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
+    //     return $request->user();
+    // });
+    // 🚀 User Management & Auth Routes
+    Route::get('/users', [UserController::class, 'index']);
+    Route::get('/getuser', [UserController::class, 'getUser']);
+    Route::get('/users/{id}', [UserController::class, 'show']);
+    Route::post('/register', [UserController::class, 'store']);
+    Route::post('/createuser', [UserController::class, 'createuser']);
+
+    Route::post('/users/{id}', [UserController::class, 'update']);
+    Route::post('/updateuser/{id}', [UserController::class, 'updateuser']);
+
+
     // ទាញយកបញ្ជី Roles ទាំងអស់
     Route::get('/roles', [RoleController::class, 'index']);
+    Route::get('rolepermission', [RoleController::class, 'rolewithpermission']);
     Route::get('/roles/{id}', [RoleController::class, 'show']);
     Route::post('/roles/create', [RoleController::class, 'store']);
     Route::post('/roles/{id}', [RoleController::class, 'update']);
     Route::delete('/roles/{id}', [RoleController::class, 'destroy']);
+
     // កំណត់ Role ឱ្យ User/Employee
     Route::post('/employees/{id}/assign-role', [RoleController::class, 'assignRole']);
     Route::get('/roles/{id}/permissions', [RoleController::class, 'getrolewithpermissions']);
+   
+
     Route::prefix('permissions')->group(function () {
         Route::get('/', [PermissionController::class, 'index']);
         Route::post('/', [PermissionController::class, 'store']);
@@ -64,6 +111,13 @@
         Route::get('/{id}/edit', [PermissionController::class, 'edit']);
         Route::post('/{id}', [PermissionController::class, 'update']);
         Route::delete('/{id}', [PermissionController::class, 'destroy']);
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/createrole', [RoleController::class, 'createrole']);
+        Route::get('/roles/{id}', [RoleController::class, 'show']);
+        Route::put('/updaterole/{id}', [RoleController::class, 'updaterole']);
+        Route::delete('/roles/{id}', [RoleController::class, 'delete']);
     });
 
     Route::get('/categories', [Categorycontroller::class, 'index']);
@@ -97,10 +151,10 @@
     Route::get('/expire-products/index', [ExpireProductController::class, 'index']);
     Route::get('/expire-products', [ExpireProductController::class, 'getExpiringProductsFromTable']);
     Route::post('/expire-products', [ExpireProductController::class, 'storeExpireProduct']);
-    Route::get('/expire-products/{id}',[ExpireProductController::class,'show']);
+    Route::get('/expire-products/{id}', [ExpireProductController::class, 'show']);
     Route::post('/expire-products/{id}', [ExpireProductController::class, 'update']);
     Route::get('/products-available-expire', [ExpireProductController::class, 'getAvailableProductsForExpire']);
-    Route::delete('/expire-products/{id}',[ExpireProductController::class, 'destroy']);
+    Route::delete('/expire-products/{id}', [ExpireProductController::class, 'destroy']);
 
     Route::get('/brands', [BrandController::class, 'index']);
     Route::get('/brands/{id}', [BrandController::class, 'show']);
@@ -143,6 +197,14 @@
     Route::post('/customers/{id}', [\App\Http\Controllers\CustomerController::class, 'update']);
     Route::delete('/customers/{id}', [\App\Http\Controllers\CustomerController::class, 'destroy']);
     Route::get('/customers/{id}/order', [CustomerController::class, 'getCustomerOrders']);
+    //Delivery
+    Route::prefix('deliveries')->group(function () {
+        Route::get('/', [DeliveryController::class, 'index']);
+        Route::get('/{id}', [DeliveryController::class, 'show']);
+        Route::put('/{id}', [DeliveryController::class, 'update']);
+        Route::patch('/{id}/status', [DeliveryController::class, 'updateStatus']);
+        Route::put('/{id}/status', [DeliveryController::class, 'updateStatus']);
+    });
     //orders
     Route::get('/orders', [\App\Http\Controllers\OrderController::class, 'index']);
     Route::get('/orders/delivery-orders', [OrderController::class, 'getDeliveryOrders']);
@@ -172,19 +234,20 @@
     Route::post('/suppliers/{id}', [\App\Http\Controllers\SupplierController::class, 'update']);
     Route::delete('/suppliers/{id}', [\App\Http\Controllers\SupplierController::class, 'destroy']);
 
-    // 🚀 User Management & Auth Routes
-    Route::get('/users', [UserController::class, 'index']);
-    Route::get('/users/{id}', [UserController::class, 'show']);
-    Route::post('/register', [UserController::class, 'store']);
-    Route::post('/users/{id}', [UserController::class, 'update']);
+
 
     //Users
-    Route::middleware('auth:sanctum')->put('/profile/change-password', [UserController::class, 'changePassword']);
+    // Route::middleware('auth:sanctum')->put('/profile/change-password', [UserController::class, 'changePassword']);
+    Route::middleware('jwt.auth')->group(function () {
+        Route::put('/profile/change-password', [UserController::class, 'changePassword']);
+        // បើចង់គាំទ្រ POST ផង អាចថែមជួរនេះបាន៖
+        Route::post('/profile/change-password', [UserController::class, 'changePassword']);
+    });
     Route::post('/forgot-password', [UserController::class, 'forgotPassword']);
     Route::post('/update-password', [UserController::class, 'updatePassword']);
     Route::delete('/users/{id}', [UserController::class, 'destroy']);
     Route::post('/login', [UserController::class, 'login']);
-    Route::post('/auth/google', [UserController::class, 'handleGoogleApiLogin']);
+    // Route::post('/auth/google', [UserController::class, 'handleGoogleApiLogin']);
     //store
     Route::prefix('store')->group(function () {
         Route::get('/', [StoreController::class, 'index']);
@@ -237,3 +300,80 @@
         Route::get('/purchases/{purchaseId}', [ReportController::class, 'purchaseHistoryReportbyid']);
         Route::get('/{id}', [ReportController::class, 'getReportById']);
     });
+
+
+
+
+
+
+    Route::prefix('reportsfinance')->group(function () {
+        // 🟢 1. General & Summaries
+        Route::get('/', [ReportfinanceController::class, 'getReportData']);
+        Route::get('/summary', [ReportfinanceController::class, 'getReportSummary']);
+        Route::get('/total-sales', [ReportfinanceController::class, 'totalSalesReport']);
+        Route::get('/financial', [ReportfinanceController::class, 'getFinancialReport']);
+        Route::get('/profit-loss', [ReportfinanceController::class, 'getFinancialReport']);
+
+        // 🟢 2. Periodic Reports (Daily, Weekly, Monthly, Yearly)
+        Route::get('/daily', [ReportfinanceController::class, 'DailyReport']);
+        Route::get('/weekly', [ReportfinanceController::class, 'WeeklyReport']);
+        Route::get('/monthly', [ReportfinanceController::class, 'MonthlyReport']);
+        Route::get('/yearly', [ReportfinanceController::class, 'YearlyReport']);
+
+        // 🟢 3. Sales & History
+        Route::get('/sales', [ReportfinanceController::class, 'saleReport']);
+        Route::get('/history-report', [ReportfinanceController::class, 'historyReport']);
+
+
+        // 🟢 4. Products & Stock Reports
+        Route::get('/low-stock', [ReportfinanceController::class, 'lowStockReport']);
+        Route::get('/top-selling', [ReportfinanceController::class, 'topSellingProducts']);
+        Route::get('/monthly-products', [ReportfinanceController::class, 'getProductsByMonth']);
+        Route::get('/monthly-growth', [ReportfinanceController::class, 'getMonthlyGrowthReport']);
+        Route::get('/dashboard', [ReportfinanceController::class, 'getDashboardAnalytics']);
+        // 🟢 5. Purchases Reports
+        Route::get('/purchases', [ReportfinanceController::class, 'purchaseHistoryReport']);
+        Route::get('/purchases/{purchaseId}', [ReportfinanceController::class, 'purchaseHistoryReportbyid']);
+
+        // 🟢 6. Customers Reports
+        Route::get('/customers', [ReportfinanceController::class, 'getAllcustomers']);
+        Route::get('/customers-report', [ReportfinanceController::class, 'customerReport']);
+        Route::get('/customers/{customerId}/history', [ReportfinanceController::class, 'customerHistoryReport']);
+
+        // 🟢 7. Orders & Invoices
+        Route::get('/orders', [ReportfinanceController::class, 'getAllOrders']);
+        // Route::get('/invoices/{id}', [ReportfinanceController::class, 'showInvoice']);
+        Route::get('/invoices/{id}', [ReportFinanceController::class, 'invoiceDetails']);
+
+        // ⚠️ បញ្ជាក់៖ Parameter Route (/{id}) ត្រូវដាក់នៅខាងក្រោមគេបង្អស់ ដើម្បីការពារកុំឱ្យច្រឡំជាមួយ URL ផ្សេងៗ
+        Route::get('/{id}', [ReportfinanceController::class, 'getReportById']);
+    });
+
+    Route::apiResource('vendor-invoices', VendorInvoiceController::class);
+
+    // 📦 Routes សម្រាប់ Stock Adjustment & Inventory Status
+    Route::get('/stock-adjustments-status', [StockAdjustmentController::class, 'getInventoryStatus']);
+    Route::post('/stock-adjustments', [StockAdjustmentController::class, 'store']);
+
+    Route::apiResource('tables', TableController::class);
+
+    // Route::middleware('auth:sanctum')->group(function () {
+    //     Route::get('/shifts', [CashShiftController::class, 'index']);
+    //     Route::get('/shifts/current', [CashShiftController::class, 'current']);
+    //     Route::post('/shifts/open', [CashShiftController::class, 'open']);
+    //     Route::post('/shifts/{id}/close', [CashShiftController::class, 'close']);
+    // });
+
+    Route::get('/shifts', [CashShiftController::class, 'index']);
+    Route::get('/shifts/current', [CashShiftController::class, 'current']);
+    Route::post('/shifts/open', [CashShiftController::class, 'open']);
+    Route::post('/shifts/{id}/close', [CashShiftController::class, 'close']);
+    Route::post('/shifts/{id}/cash-movement', [CashShiftController::class, 'cashMovement']);
+
+
+    Route::prefix('/payments')->group(function () {
+        Route::get('/', [PaymentController::class, 'index']);
+        Route::get('/summary-today', [PaymentController::class, 'summaryToday']);
+    });
+
+    Route::get("/category-spending",[CategorySpendingController::class,'dailyByCategory']);

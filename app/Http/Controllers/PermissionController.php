@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Permission;
 use App\Models\Role;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Validator;
+
 
 class PermissionController extends Controller
 {
@@ -49,7 +49,7 @@ class PermissionController extends Controller
     }
  
 
-    public function edit($id): JsonResponse
+    public function edit(int $id): JsonResponse
     {
         try {
 
@@ -68,7 +68,7 @@ class PermissionController extends Controller
         }
     }
 
-    public function update(Request $request, $id): JsonResponse
+    public function update(Request $request,int  $id): JsonResponse
     {
         $request->validate([
             'name' => 'required|string|max:255|unique:permissions,name,' . $id,
@@ -96,7 +96,7 @@ class PermissionController extends Controller
         }
     }
 
-    public function destroy($id): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
         try {
             $permission = Permission::findOrFail($id);
@@ -115,7 +115,7 @@ class PermissionController extends Controller
         }
     }
 
-    public function show($id): JsonResponse
+    public function show(int $id): JsonResponse
     {
         try {
             $role = Role::with('permissions')->findOrFail($id);
@@ -133,7 +133,7 @@ class PermissionController extends Controller
     }
 
 
-    public function assignPermissionToRole(Request $request, $id): JsonResponse
+    public function assignPermissionToRole(Request $request,int  $id): JsonResponse
     {
         $request->validate([
             'permission_ids'   => 'present|array',

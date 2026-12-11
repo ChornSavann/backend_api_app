@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 
 class CustomerController extends Controller
 {
-    protected $customerService;
+    protected CustomerServiceInterface $customerService;
     public function __construct(CustomerServiceInterface $customerService)
     {
         $this->customerService = $customerService;
@@ -58,7 +58,7 @@ class CustomerController extends Controller
     }
 
 
-    public function show($id)
+    public function show(int $id)
     {
         $customer = $this->customerService->getCustomerById($id);
 
@@ -73,7 +73,7 @@ class CustomerController extends Controller
     }
 
 
-    public function edit(Customer $customer, $id)
+    public function edit(Customer $customer,int  $id)
     {
         $customer = $this->customerService->getCustomerById($id);
         if (!$customer) {
@@ -88,7 +88,7 @@ class CustomerController extends Controller
 
 
 
-    public function update(Request $request, $id)
+    public function update(Request $request,int  $id)
     {
 
         $customer = $this->customerService->getCustomerById($id);
@@ -114,7 +114,7 @@ class CustomerController extends Controller
         ], 200);
     }
 
-    public function destroy($id)
+    public function destroy(int $id)
     {
         $this->customerService->deleteCustomer($id);
 
