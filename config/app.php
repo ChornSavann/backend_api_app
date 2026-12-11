@@ -125,8 +125,8 @@ return [
     ],
 
 
-    'allowed_origins' => [
-        'https://your-frontend.vercel.app',
-    ],
-    'supports_credentials' => true,
+    // 'allowed_origins' => [
+    //     'https://frontend-react-app-tau.vercel.app/',
+    // ],
+    // 'supports_credentials' => true,
 ];
