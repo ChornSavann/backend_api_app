@@ -72,13 +72,15 @@ class ReportfinanceController extends Controller
         $date = $request->input('date', today());
         $orders = Order::whereDate('created_at', $date)
             ->with(['customer', 'store', 'details.product'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
 
         return response()->json([
             'success' => true,
-            'date' => $date,
-            'total' => $orders->sum('total_amount'),
-            'data' => $orders
+            'date'    => $date,
+            'total'   => $orders->sum('total_amount'),
+            'data'    => $orders
         ]);
     }
 
@@ -406,47 +408,7 @@ class ReportfinanceController extends Controller
         })->toArray();
     }
 
-    // public function getExpenseByCategory(?string $startDate = null, ?string $endDate = null): array
-    // {
-    //     // ពិនិត្យឈ្មោះតារាង detail របស់ purchase ដោយស្វ័យប្រវត្តិ
-    //     $detailTable = \Illuminate\Support\Facades\Schema::hasTable('purchase_details')
-    //         ? 'purchase_details'
-    //         : 'purchase_items';
 
-    //     $priceCol = \Illuminate\Support\Facades\Schema::hasColumn($detailTable, 'total_price')
-    //         ? 'total_price'
-    //         : 'total';
-
-    //     $query = DB::table($detailTable)
-    //         ->join('purchases', $detailTable . '.purchase_id', '=', 'purchases.id')
-    //         ->join('products', $detailTable . '.product_id', '=', 'products.id')
-    //         ->join('category', 'products.category_id', '=', 'category.id')
-    //         ->select(
-    //             'category.name as category_name',
-    //             'category.image',
-    //             DB::raw('MONTH(purchases.created_at) as month'),
-    //             DB::raw("SUM({$detailTable}.{$priceCol}) as total_amount")
-    //         )
-    //         ->groupBy(
-    //             'category.id',
-    //             'category.name',
-    //             'category.image',
-    //             DB::raw('MONTH(purchases.created_at)')
-    //         );
-
-    //     if ($startDate && $endDate) {
-    //         $query->whereBetween('purchases.created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
-    //     }
-
-    //     return $query->get()->map(function ($item) {
-    //         return [
-    //             'category_name' => $item->category_name,
-    //             'image'         => $item->image,
-    //             'month'         => (int) $item->month,
-    //             'total_amount'  => number_format((float) $item->total_amount, 2, '.', ''),
-    //         ];
-    //     })->toArray();
-    // }
     public function getExpenseByCategory(?string $startDate = null, ?string $endDate = null): array
     {
         $detailTable = \Illuminate\Support\Facades\Schema::hasTable('purchase_details')
