@@ -25,8 +25,8 @@ class Order extends Model
         'subtotal',
         'order_type',
         'discount_amount',
-        'table_id',      // <-- បន្ថែម
-        'table_name',    // <-- បន្ថែម
+        'table_id',
+        'table_name',
         'tax_amount',
         'total_amount',
         'status',
