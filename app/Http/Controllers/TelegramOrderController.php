@@ -16,7 +16,7 @@ class TelegramOrderController extends Controller
     private const LOCK_CACHE_KEY = 'telegram_table_locks_v1';
     private const LOCK_MINUTES = 1.2;
 
-    
+
     private function getActiveLocks(): array
     {
         $locks = Cache::get(self::LOCK_CACHE_KEY, []);
@@ -62,7 +62,7 @@ class TelegramOrderController extends Controller
 
         return response()->json(['message' => 'Table unlocked']);
     }
-    
+
     public function menu(Request $request): JsonResponse
     {
         $sessionId = trim((string) $request->query('session_id', ''));
@@ -119,7 +119,7 @@ class TelegramOrderController extends Controller
         ]);
     }
 
-   
+
     public function lockTable(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -130,7 +130,7 @@ class TelegramOrderController extends Controller
         $targetName = strtolower(trim($validated['table_name']));
         $sessionId  = trim($validated['session_id']);
 
-       
+
         $holds = Cache::get(self::CACHE_KEY, []);
         foreach ($holds as $h) {
             if (strtolower(trim((string) ($h['table_name'] ?? ''))) === $targetName) {
@@ -140,7 +140,7 @@ class TelegramOrderController extends Controller
             }
         }
 
-        
+
         $table = Table::where('name', $validated['table_name'])->first();
         if ($table && in_array(strtolower((string) $table->status), ['occupied', 'reserved', 'hold'], true)) {
             return response()->json([
@@ -157,14 +157,14 @@ class TelegramOrderController extends Controller
                 ], 422);
             }
 
-           
+
             foreach ($locks as $k => $info) {
                 if (($info['session_id'] ?? '') === $sessionId && $k !== $targetName) {
                     unset($locks[$k]);
                 }
             }
 
-           
+
             $locks[$targetName] = [
                 'session_id' => $sessionId,
                 'table_name' => $validated['table_name'],
@@ -213,7 +213,7 @@ class TelegramOrderController extends Controller
             }
         }
 
-       
+
         $locks = $this->getActiveLocks();
         if (isset($locks[$targetName]) && ($locks[$targetName]['session_id'] ?? '') !== $sessionId) {
             return response()->json([
@@ -272,7 +272,7 @@ class TelegramOrderController extends Controller
         ], 201);
     }
 
-   
+
     private function sendTelegramOrderAlert(array $holdData): void
     {
         $botToken = config('services.telegram.bot_token') ?: env('TELEGRAM_BOT_TOKEN');
@@ -336,14 +336,14 @@ class TelegramOrderController extends Controller
                 'disable_web_page_preview' => true,
             ];
 
-            $appUrl = rtrim((string) config('app.url'), '/');
-            if (str_starts_with($appUrl, 'https://')) {
+            $frontendUrl = rtrim((string) config('app.frontend_url', 'https://frontend-react-app-tau.vercel.app'), '/');
+            if (str_starts_with($frontendUrl, 'https://')) {
                 $payload['reply_markup'] = json_encode([
                     'inline_keyboard' => [
                         [
                             [
                                 'text' => '🖥 បើកផ្ទាំង POS ដើម្បីគិតលុយ',
-                                'url'  => "{$appUrl}/pos",
+                                'url'  => "{$frontendUrl}/pos",
                             ],
                         ],
                     ],
@@ -356,7 +356,7 @@ class TelegramOrderController extends Controller
         }
     }
 
-   
+
     public function listHolds(): JsonResponse
     {
         $holds = Cache::get(self::CACHE_KEY, []);
@@ -366,7 +366,7 @@ class TelegramOrderController extends Controller
         ]);
     }
 
-    
+
     public function releaseHold(string $orderNumber): JsonResponse
     {
         $holds = Cache::get(self::CACHE_KEY, []);

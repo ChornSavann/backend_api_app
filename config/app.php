@@ -52,7 +52,9 @@ return [
     |
     */
 
+    // 'url' => env('APP_URL', 'http://localhost'),
     'url' => env('APP_URL', 'http://localhost'),
+    'frontend_url' => env('FRONTEND_URL', 'https://frontend-react-app-tau.vercel.app'),
 
     /*
     |--------------------------------------------------------------------------
@@ -129,4 +131,6 @@ return [
         'https://frontend-react-app-tau.vercel.app/',
     ],
     'supports_credentials' => true,
+    
+    
 ];
