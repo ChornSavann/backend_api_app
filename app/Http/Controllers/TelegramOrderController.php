@@ -12,7 +12,7 @@ class TelegramOrderController extends Controller
 {
     private const CACHE_KEY = 'telegram_pending_holds_v1';
 
-    // 1. ទាញ Tables និង Products (រួមបញ្ចូលស្ថានភាព Hold ពី Cache)
+    // 1. ទាញ Tables និង Products (រួមបញ្ចូលស្ថានភាព Hold ពី Cache និងលាក់ទំនិញស្តុកទាបជាង stock_alert)
     public function menu(): JsonResponse
     {
         $holds = Cache::get(self::CACHE_KEY, []);
@@ -43,7 +43,15 @@ class TelegramOrderController extends Controller
                 return $tb;
             });
 
-        $products = Product::query()->orderBy('name')->get();
+        // បង្ហាញតែទំនិញណាដែលមាន stock_quantity > 0 និង >= stock_alert
+        $products = Product::query()
+            ->where('stock_quantity', '>', 0)
+            ->where(function ($q) {
+                $q->whereNull('alert_quantity')
+                    ->orWhereColumn('stock_quantity', '>=', 'alert_quantity');
+            })
+            ->orderBy('name')
+            ->get();
 
         return response()->json([
             'tables'   => $tables,
