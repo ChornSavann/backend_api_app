@@ -390,4 +390,6 @@ Route::prefix('/public/tg-orders')->group(function () {
     Route::post('/', [TelegramOrderController::class, 'storeHold']);
     Route::get('/holds', [TelegramOrderController::class, 'listHolds']);
     Route::post('/{orderNumber}/complete-hold', [TelegramOrderController::class, 'releaseHold']);
+    Route::post('/lock-table', [TelegramOrderController::class, 'lockTable']);
+    Route::post('/unlock-table', [TelegramOrderController::class, 'unlockTable']);
 });
