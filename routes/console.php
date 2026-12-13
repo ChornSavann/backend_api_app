@@ -12,3 +12,7 @@ Artisan::command('inspire', function () {
 Schedule::call(function () {
     app('App\Http\Controllers\PromotionController')->expirepromotion();
 })->daily();
+
+Schedule::command('stock:check-low')
+    ->dailyAt('08:00')
+    ->timezone('Asia/Phnom_Penh');

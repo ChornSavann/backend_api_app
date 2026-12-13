@@ -146,7 +146,7 @@ class ProductController extends Controller
         ], 200);
     }
 
-    public function update(Request $request,int $id): JsonResponse
+    public function update(Request $request, int $id): JsonResponse
     {
         $request->validate([
             'name'           => 'sometimes|required|string|max:255',
@@ -205,6 +205,18 @@ class ProductController extends Controller
         ], 200);
     }
 
+    public function lowstock(Request $request): JsonResponse
+    {
+        $sendAlert = $request->boolean('send_alert', false);
+        $result = $this->productService->getLowStockProducts($sendAlert);
+
+        return response()->json([
+            'success' => true,
+            'count'   => $result['count'],
+            'data'    => $result['data'],
+        ], 200);
+    }
+
     public function destroy(int $id): JsonResponse
     {
         try {
@@ -246,4 +258,21 @@ class ProductController extends Controller
             ], 500);
         }
     }
+
+    // public function getlowStockProducts()
+    // {
+
+    //     try {
+    //          $products = $this->productService->getLowStockProducts();
+    //         return response()->json([
+    //             'success' => true,
+    //             'data' => $products
+    //         ], 200);
+    //     } catch (\Exception $e) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'Server Error: ' . $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
 }

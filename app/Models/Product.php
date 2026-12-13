@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Models\Category;
 use App\Models\ProductSize;
 use App\Models\Promotion;
@@ -80,5 +82,54 @@ class Product extends Model
             ->where(function ($query) {
                 $query->whereNull('end_date')->orWhere('end_date', '>=', now());
             });
+    }
+
+    protected static function booted(): void
+    {
+        static::updated(function (Product $product) {
+            if (!$product->wasChanged('stock_quantity')) {
+                return;
+            }
+
+            $oldStock = (int) $product->getOriginal('stock_quantity');
+            $newStock = (int) $product->stock_quantity;
+            $alertQty = (int) ($product->alert_quantity ?? 0);
+            if ($newStock < $oldStock && $newStock <= $alertQty) {
+                $product->sendLowStockTelegramNotification();
+            }
+        });
+    }
+
+    public function sendLowStockTelegramNotification(): void
+    {
+        $token  = config('services.telegram.bot_token') ?: env('TELEGRAM_BOT_TOKEN');
+        $chatId = config('services.telegram.chat_id') ?: env('TELEGRAM_CHAT_ID');
+
+        if (!$token || !$chatId) {
+            return;
+        }
+
+        $sku = $this->sku ?? 'N/A';
+        $statusText = $this->stock_quantity <= 0 ? '❌ អស់ពីស្តុក (OUT OF STOCK)' : '⚠️ ជិតអស់ពីស្តុក (LOW STOCK)';
+
+        $message =
+            "🚨 *ជូនដំណឹង៖ {$statusText}*\n" .
+            "━━━━━━━━━━━━━━━\n" .
+            "📦 ទំនិញ៖ *{$this->name}*\n" .
+            "🏷️ កូដ (SKU)៖ `{$sku}`\n" .
+            "📉 ស្តុកនៅសល់៖ *{$this->stock_quantity}*\n" .
+            "🔔 កម្រិតកំណត់ (Alert)៖ `{$this->alert_quantity}`\n" .
+            "━━━━━━━━━━━━━━━\n" .
+            "🕒 ម៉ោង៖ " . now()->format('d/m/Y H:i');
+
+        try {
+            Http::timeout(5)->post("https://api.telegram.org/bot{$token}/sendMessage", [
+                'chat_id'    => $chatId,
+                'text'       => $message,
+                'parse_mode' => 'Markdown',
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning("Telegram Low Stock Alert Error (Product ID {$this->id}): " . $e->getMessage());
+        }
     }
 }

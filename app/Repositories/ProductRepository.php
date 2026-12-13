@@ -7,7 +7,7 @@ use App\RepositoryInterface\ProductInterface;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
-
+use Illuminate\Database\Eloquent\Collection;
 class ProductRepository implements ProductInterface
 {
     public function getAllProducts()
@@ -149,5 +149,12 @@ class ProductRepository implements ProductInterface
     public function getByBarcode($barcode)
     {
         return Product::where('barcode', $barcode)->first();
+    }
+
+    public function getLowStockProducts(): Collection
+    {
+        return Product::whereColumn('stock_quantity', '<=', 'alert_quantity')
+            ->orderBy('stock_quantity', 'asc')
+            ->get();
     }
 }

@@ -72,307 +72,6 @@ class OrderService implements OrderServiceInterface
     }
 
 
-
-    // public function processOrder(array $data)
-    // {
-    //     return DB::transaction(function () use ($data) {
-
-    //         $customer = null;
-    //         if (!empty($data['customer_id'])) {
-    //             $customer = Customer::find($data['customer_id']);
-    //         }
-
-    //         if (!$customer) {
-    //             $customer = Customer::updateOrCreate(
-    //                 [
-    //                     'phone' => $data['customer_phone'] ?? '000000000'
-    //                 ],
-    //                 [
-    //                     'name'    => $data['customer_name'] ?? 'Guest',
-    //                     'email'   => $data['customer_email'] ?? ('guest_' . time() . '@example.com'),
-    //                     'address' => $data['customer_address'] ?? null,
-    //                     'points'  => $data['customer_point'] ?? 1,
-    //                 ]
-    //             );
-    //         }
-
-
-    //         $orderType = $data['order_type'] ?? 'dine_in';
-    //         $orderStatus = ($orderType === 'delivery') ? 'pending' : 'completed';
-    //         $invoiceStatus = ($orderType === 'delivery') ? 'unpaid' : 'paid';
-
-    //         $order = Order::create([
-    //             'order_number'    => $data['order_number'],
-    //             'customer_id'     => $customer->id ?? null,
-    //             'user_id'         => $data['user_id'],
-    //             'subtotal'        => $data['subtotal'],
-    //             'discount_amount' => $data['discount_amount'] ?? 0.00,
-    //             'tax_amount'      => $data['tax_amount'] ?? 0.00,
-    //             'total_amount'    => $data['total_amount'],
-    //             'order_type'      => $orderType,
-    //             'status'          => $orderStatus,
-    //         ]);
-
-    //         if ($orderType === 'delivery') {
-    //             $deliveryFee = $data['delivery_fee'] ?? $data['amount'] ?? 0.00;
-    //             $deliveryPartner = $data['delivery_partner'] ?? $data['note'] ?? 'Grab Express';
-
-    //             Delivery::create([
-    //                 'order_id'         => $order->id,
-    //                 'pickup_address'   => $data['pickup_address'] ?? 'Store Address',
-    //                 'delivery_address' => $data['delivery_address'] ?? $customer->address,
-    //                 'delivery_fee'     => $deliveryFee,
-    //                 'delivery_partner' => $deliveryPartner,
-    //                 'receiver_name'    => $data['receiver_name'] ?? $customer->name,
-    //                 'receiver_phone'   => $data['receiver_phone'] ?? $customer->phone,
-    //                 'note'             => $data['note'] ?? null,
-    //                 'store_lat'        => $data['store_lat'] ?? 11.5564,
-    //                 'store_lng'        => $data['store_lng'] ?? 104.9282,
-    //                 'customer_lat'     => $data['customer_lat'] ?? 11.5650,
-    //                 'customer_lng'     => $data['customer_lng'] ?? 104.9150,
-    //                 'status'           => 'pending',
-    //             ]);
-    //         }
-
-    //         $invoice = Invoice::create([
-    //             'order_id'       => $order->id,
-    //             'invoice_number' => 'INV-' . $data['order_number'],
-    //             'user_id'        => $data['user_id'],
-    //             'subtotal'       => $data['subtotal'],
-    //             'tax'            => $data['tax_amount'] ?? 0.00,
-    //             'discount'       => $data['discount_amount'] ?? 0.00,
-    //             'grand_total'    => $data['total_amount'],
-    //             'payment_method' => $data['payment_method'],
-    //             'status'         => $invoiceStatus,
-    //         ]);
-
-    //         foreach ($data['items'] as $item) {
-    //             OrderDetail::create([
-    //                 'order_id'     => $order->id,
-    //                 'product_id'   => $item['product_id'],
-    //                 'product_name' => $item['product_name'] ?? (Product::find($item['product_id'])->name ?? 'Unknown'),
-    //                 'unit_price'   => $item['unit_price'],
-    //                 'quantity'     => $item['quantity'],
-    //                 'total_price'  => $item['total_price'],
-    //             ]);
-
-    //             InvoiceItem::create([
-    //                 'invoice_id'  => $invoice->id,
-    //                 'product_id'  => $item['product_id'],
-    //                 'quantity'    => $item['quantity'],
-    //                 'unit_price'  => $item['unit_price'],
-    //                 'total_price' => $item['total_price'],
-    //             ]);
-
-
-    //             $product = Product::find($item['product_id']);
-    //             if ($product) {
-    //                 $product->stock_quantity -= $item['quantity'];
-    //                 $product->save();
-    //             }
-
-    //             StockMovement::create([
-    //                 'product_id'   => $item['product_id'],
-    //                 'user_id'      => $data['user_id'],
-    //                 'type'         => 'out',
-    //                 'quantity'     => $item['quantity'],
-    //                 'reference_no' => $data['order_number'],
-    //                 'note'         => 'Sale via POS Order',
-    //             ]);
-    //         }
-
-
-    //         if ($orderType !== 'delivery' || isset($data['amount_paid'])) {
-    //             Payment::create([
-    //                 'order_id'       => $order->id,
-    //                 'payment_method' => $data['payment_method'],
-    //                 'amount'         => $data['amount_paid'] ?? 0,
-    //                 'change_amount'  => $data['change_amount'] ?? 0,
-    //                 'status'         => ($orderType === 'delivery') ? 'pending' : 'success',
-    //             ]);
-    //         }
-
-    //         $orderLoaded = $order->load(['details', 'payment', 'customer', 'delivery']);
-    //         if ($orderType === 'delivery') {
-    //             $delivery = $orderLoaded->delivery;
-    //             if ($delivery) {
-    //                 $this->sendDeliveryAlertToTelegram($orderLoaded, $delivery);
-    //             }
-    //         } else {
-
-    //             $this->sendInvoiceToTelegram($orderLoaded, $invoice);
-    //         }
-
-    //         return $orderLoaded;
-    //     });
-    // }
-
-
-    // public function processOrder(array $data)
-    // {
-    //     return DB::transaction(function () use ($data) {
-
-    //         $customer = null;
-    //         if (!empty($data['customer_id'])) {
-    //             $customer = Customer::find($data['customer_id']);
-    //         }
-
-    //         if (!$customer) {
-    //             $customer = Customer::updateOrCreate(
-    //                 [
-    //                     'phone' => $data['customer_phone'] ?? '000000000',
-    //                 ],
-    //                 [
-    //                     'name'    => $data['customer_name'] ?? 'Guest',
-    //                     'email'   => $data['customer_email'] ?? ('guest_' . time() . '@example.com'),
-    //                     'address' => $data['customer_address'] ?? null,
-    //                     'points'  => $data['customer_point'] ?? 1,
-    //                 ]
-    //             );
-    //         }
-
-    //         // ការពារសម្រាប់ App (គ្មាន table) និង Web (មាន table_id ឬ table_name)
-    //         $tableId   = !empty($data['table_id']) ? (int) $data['table_id'] : null;
-    //         $tableName = !empty($data['table_name']) ? trim((string) $data['table_name']) : null;
-
-    //         // បើផ្ញើមកតែ table_name ពី Web ហើយមិនមាន table_id ព្យាយាមស្វែងរកក្នុង tables (បើមាន table នេះ)
-    //         if (!$tableId && $tableName && Schema::hasTable('tables')) {
-    //             $foundTable = Table::where('name', $tableName)->first();
-    //             if ($foundTable) {
-    //                 $tableId = $foundTable->id;
-    //             }
-    //         }
-
-    //         $orderType     = $data['order_type'] ?? 'dine_in';
-    //         $orderStatus   = ($orderType === 'delivery') ? 'pending' : 'completed';
-    //         $invoiceStatus = ($orderType === 'delivery') ? 'unpaid' : 'paid';
-
-    //         $orderPayload = [
-    //             'order_number'    => $data['order_number'],
-    //             'customer_id'     => $customer->id ?? null,
-    //             'user_id'         => $data['user_id'],
-    //             'subtotal'        => $data['subtotal'],
-    //             'discount_amount' => $data['discount_amount'] ?? 0.00,
-    //             'tax_amount'      => $data['tax_amount'] ?? 0.00,
-    //             'total_amount'    => $data['total_amount'],
-    //             'order_type'      => $orderType,
-    //             'status'          => $orderStatus,
-    //         ];
-
-    //         // ដាក់ table_id / table_name តែពេល orders table មាន column ទាំងនោះ
-    //         if (Schema::hasColumn('orders', 'table_id')) {
-    //             $orderPayload['table_id'] = $tableId;
-    //         }
-    //         if (Schema::hasColumn('orders', 'table_name')) {
-    //             $orderPayload['table_name'] = $tableName;
-    //         }
-
-    //         $order = Order::create($orderPayload);
-
-    //         // បើមានតុពិតប្រាកដ (ភាគច្រើនពី Web) អាច Update ស្ថានភាពតុបាន ដោយមិនប៉ះពាល់ App
-    //         if ($tableId && Schema::hasTable('tables') && Schema::hasColumn('tables', 'status')) {
-    //             $tableModel = Table::find($tableId);
-    //             if ($tableModel) {
-    //                 $tableModel->status = ($orderType === 'dine_in' && $orderStatus !== 'completed')
-    //                     ? 'occupied'
-    //                     : 'available';
-    //                 $tableModel->save();
-    //             }
-    //         }
-
-    //         if ($orderType === 'delivery') {
-    //             $deliveryFee     = $data['delivery_fee'] ?? $data['amount'] ?? 0.00;
-    //             $deliveryPartner = $data['delivery_partner'] ?? $data['note'] ?? 'Grab Express';
-
-    //             Delivery::create([
-    //                 'order_id'         => $order->id,
-    //                 'pickup_address'   => $data['pickup_address'] ?? 'Store Address',
-    //                 'delivery_address' => $data['delivery_address'] ?? $customer->address,
-    //                 'delivery_fee'     => $deliveryFee,
-    //                 'delivery_partner' => $deliveryPartner,
-    //                 'receiver_name'    => $data['receiver_name'] ?? $customer->name,
-    //                 'receiver_phone'   => $data['receiver_phone'] ?? $customer->phone,
-    //                 'note'             => $data['note'] ?? null,
-    //                 'store_lat'        => $data['store_lat'] ?? 11.5564,
-    //                 'store_lng'        => $data['store_lng'] ?? 104.9282,
-    //                 'customer_lat'     => $data['customer_lat'] ?? 11.5650,
-    //                 'customer_lng'     => $data['customer_lng'] ?? 104.9150,
-    //                 'status'           => 'pending',
-    //             ]);
-    //         }
-
-    //         $invoice = Invoice::create([
-    //             'order_id'       => $order->id,
-    //             'invoice_number' => 'INV-' . $data['order_number'],
-    //             'user_id'        => $data['user_id'],
-    //             'subtotal'       => $data['subtotal'],
-    //             'tax'            => $data['tax_amount'] ?? 0.00,
-    //             'discount'       => $data['discount_amount'] ?? 0.00,
-    //             'grand_total'    => $data['total_amount'],
-    //             'payment_method' => $data['payment_method'],
-    //             'status'         => $invoiceStatus,
-    //         ]);
-
-    //         foreach ($data['items'] as $item) {
-    //             OrderDetail::create([
-    //                 'order_id'     => $order->id,
-    //                 'product_id'   => $item['product_id'],
-    //                 'product_name' => $item['product_name'] ?? (Product::find($item['product_id'])->name ?? 'Unknown'),
-    //                 'unit_price'   => $item['unit_price'],
-    //                 'quantity'     => $item['quantity'],
-    //                 'total_price'  => $item['total_price'],
-    //             ]);
-
-    //             InvoiceItem::create([
-    //                 'invoice_id'  => $invoice->id,
-    //                 'product_id'  => $item['product_id'],
-    //                 'quantity'    => $item['quantity'],
-    //                 'unit_price'  => $item['unit_price'],
-    //                 'total_price' => $item['total_price'],
-    //             ]);
-
-    //             $product = Product::find($item['product_id']);
-    //             if ($product) {
-    //                 $product->stock_quantity -= $item['quantity'];
-    //                 $product->save();
-    //             }
-
-    //             StockMovement::create([
-    //                 'product_id'   => $item['product_id'],
-    //                 'user_id'      => $data['user_id'],
-    //                 'type'         => 'out',
-    //                 'quantity'     => $item['quantity'],
-    //                 'reference_no' => $data['order_number'],
-    //                 'note'         => 'Sale via POS Order',
-    //             ]);
-    //         }
-
-    //         if ($orderType !== 'delivery' || isset($data['amount_paid'])) {
-    //             Payment::create([
-    //                 'order_id'       => $order->id,
-    //                 'payment_method' => $data['payment_method'],
-    //                 'amount'         => $data['amount_paid'] ?? 0,
-    //                 'change_amount'  => $data['change_amount'] ?? 0,
-    //                 'status'         => ($orderType === 'delivery') ? 'pending' : 'success',
-    //             ]);
-    //         }
-
-    //         $orderLoaded = $order->load(['details', 'payment', 'customer', 'delivery']);
-    //         if ($orderType === 'delivery') {
-    //             $delivery = $orderLoaded->delivery;
-    //             if ($delivery) {
-    //                 $this->sendDeliveryAlertToTelegram($orderLoaded, $delivery);
-    //             }
-    //         } else {
-    //             $this->sendInvoiceToTelegram($orderLoaded, $invoice);
-    //         }
-
-    //         return $orderLoaded;
-    //     });
-    // }
-
-
-
     public function processOrder(array $data)
     {
         return DB::transaction(function () use ($data) {
@@ -418,13 +117,16 @@ class OrderService implements OrderServiceInterface
             }
 
             $orderType     = $data['order_type'] ?? 'dine_in';
-            $orderStatus   = ($orderType === 'delivery') ? 'pending' : 'completed';
-            $invoiceStatus = ($orderType === 'delivery') ? 'unpaid' : 'paid';
+            $isHoldOrder   = in_array($orderType, ['pos_hold', 'hold'], true);
+            $isUnpaidOrder = $isHoldOrder || ($orderType === 'delivery');
+
+            $orderStatus   = $isHoldOrder ? 'hold' : (($orderType === 'delivery') ? 'pending' : 'completed');
+            $invoiceStatus = $isUnpaidOrder ? 'unpaid' : 'paid';
 
             $orderPayload = [
                 'order_number'    => $data['order_number'],
                 'customer_id'     => $customer->id ?? null,
-                'user_id'         => $data['user_id'],
+                'user_id'         => $data['user_id'] ?? null,
                 'subtotal'        => $data['subtotal'],
                 'discount_amount' => $data['discount_amount'] ?? 0.00,
                 'tax_amount'      => $data['tax_amount'] ?? 0.00,
@@ -433,7 +135,7 @@ class OrderService implements OrderServiceInterface
                 'status'          => $orderStatus,
             ];
 
-            if ($activeShift && Schema::hasColumn('orders', 'shift_id')) {
+            if ($activeShift && Schema::hasColumn('orders', 'shift_id') && !$isUnpaidOrder) {
                 $orderPayload['shift_id'] = $activeShift->id;
             }
 
@@ -447,11 +149,11 @@ class OrderService implements OrderServiceInterface
 
             $order = Order::create($orderPayload);
 
-            // បើមានតុពិតប្រាកដ (ភាគច្រើនពី Web) អាច Update ស្ថានភាពតុបាន ដោយមិនប៉ះពាល់ App
+            // បើមានតុពិតប្រាកដ (ពី Web / Telegram Mini App) Update ស្ថានភាពតុ
             if ($tableId && Schema::hasTable('tables') && Schema::hasColumn('tables', 'status')) {
                 $tableModel = Table::find($tableId);
                 if ($tableModel) {
-                    $tableModel->status = ($orderType === 'dine_in' && $orderStatus !== 'completed')
+                    $tableModel->status = (in_array($orderType, ['dine_in', 'pos_hold', 'hold'], true) && $orderStatus !== 'completed')
                         ? 'occupied'
                         : 'available';
                     $tableModel->save();
@@ -482,16 +184,16 @@ class OrderService implements OrderServiceInterface
             $invoicePayload = [
                 'order_id'       => $order->id,
                 'invoice_number' => 'INV-' . $data['order_number'],
-                'user_id'        => $data['user_id'],
+                'user_id'        => $data['user_id'] ?? null,
                 'subtotal'       => $data['subtotal'],
                 'tax'            => $data['tax_amount'] ?? 0.00,
                 'discount'       => $data['discount_amount'] ?? 0.00,
                 'grand_total'    => $data['total_amount'],
-                'payment_method' => $data['payment_method'],
+                'payment_method' => $data['payment_method'] ?? ($isHoldOrder ? 'HOLD' : 'cash'),
                 'status'         => $invoiceStatus,
             ];
 
-            if ($activeShift && Schema::hasColumn('invoices', 'shift_id')) {
+            if ($activeShift && Schema::hasColumn('invoices', 'shift_id') && !$isUnpaidOrder) {
                 $invoicePayload['shift_id'] = $activeShift->id;
             }
 
@@ -515,27 +217,30 @@ class OrderService implements OrderServiceInterface
                     'total_price' => $item['total_price'],
                 ]);
 
-                $product = Product::find($item['product_id']);
-                if ($product) {
-                    $product->stock_quantity -= $item['quantity'];
-                    $product->save();
-                }
+                // កាត់ស្តុកតែពេលមិនមែនជា Hold Order (ចាំ Admin គិតលុយនៅ POS សឹមកាត់ស្តុក)
+                if (!$isHoldOrder) {
+                    $product = Product::find($item['product_id']);
+                    if ($product) {
+                        $product->stock_quantity -= $item['quantity'];
+                        $product->save();
+                    }
 
-                StockMovement::create([
-                    'product_id'   => $item['product_id'],
-                    'user_id'      => $data['user_id'],
-                    'type'         => 'out',
-                    'quantity'     => $item['quantity'],
-                    'reference_no' => $data['order_number'],
-                    'note'         => 'Sale via POS Order',
-                ]);
+                    StockMovement::create([
+                        'product_id'   => $item['product_id'],
+                        'user_id'      => $data['user_id'] ?? null,
+                        'type'         => 'out',
+                        'quantity'     => $item['quantity'],
+                        'reference_no' => $data['order_number'],
+                        'note'         => 'Sale via POS Order',
+                    ]);
+                }
             }
 
-            $isPaidNow = ($orderType !== 'delivery');
+            $isPaidNow = !$isUnpaidOrder;
             if ($isPaidNow || isset($data['amount_paid'])) {
                 Payment::create([
                     'order_id'       => $order->id,
-                    'payment_method' => $data['payment_method'],
+                    'payment_method' => $data['payment_method'] ?? ($isHoldOrder ? 'HOLD' : 'cash'),
                     'amount'         => $data['amount_paid'] ?? 0,
                     'change_amount'  => $data['change_amount'] ?? 0,
                     'status'         => $isPaidNow ? 'success' : 'pending',
@@ -589,6 +294,225 @@ class OrderService implements OrderServiceInterface
             return $orderLoaded;
         });
     }
+
+
+
+    // public function processOrder(array $data)
+    // {
+    //     return DB::transaction(function () use ($data) {
+
+    //         $customer = null;
+    //         if (!empty($data['customer_id'])) {
+    //             $customer = Customer::find($data['customer_id']);
+    //         }
+
+    //         if (!$customer) {
+    //             $customer = Customer::updateOrCreate(
+    //                 [
+    //                     'phone' => $data['customer_phone'] ?? '000000000',
+    //                 ],
+    //                 [
+    //                     'name'    => $data['customer_name'] ?? 'Guest',
+    //                     'email'   => $data['customer_email'] ?? ('guest_' . time() . '@example.com'),
+    //                     'address' => $data['customer_address'] ?? null,
+    //                     'points'  => $data['customer_point'] ?? 1,
+    //                 ]
+    //             );
+    //         }
+
+    //         // រកវេនបញ្ជី (CashShift) ដែលកំពុងបើករបស់ user_id បច្ចុប្បន្ន
+    //         $activeShift = null;
+    //         if (Schema::hasTable('cash_shifts')) {
+    //             $activeShift = CashShift::where('status', 'open')
+    //                 ->when(!empty($data['user_id']), fn($q) => $q->where('user_id', $data['user_id']))
+    //                 ->latest('id')
+    //                 ->first();
+    //         }
+
+    //         // ការពារសម្រាប់ App (គ្មាន table) និង Web (មាន table_id ឬ table_name)
+    //         $tableId   = !empty($data['table_id']) ? (int) $data['table_id'] : null;
+    //         $tableName = !empty($data['table_name']) ? trim((string) $data['table_name']) : null;
+
+    //         // បើផ្ញើមកតែ table_name ពី Web ហើយមិនមាន table_id ព្យាយាមស្វែងរកក្នុង tables (បើមាន table នេះ)
+    //         if (!$tableId && $tableName && Schema::hasTable('tables')) {
+    //             $foundTable = Table::where('name', $tableName)->first();
+    //             if ($foundTable) {
+    //                 $tableId = $foundTable->id;
+    //             }
+    //         }
+
+    //         $orderType     = $data['order_type'] ?? 'dine_in';
+    //         $orderStatus   = ($orderType === 'delivery') ? 'pending' : 'completed';
+    //         $invoiceStatus = ($orderType === 'delivery') ? 'unpaid' : 'paid';
+
+    //         $orderPayload = [
+    //             'order_number'    => $data['order_number'],
+    //             'customer_id'     => $customer->id ?? null,
+    //             'user_id'         => $data['user_id'],
+    //             'subtotal'        => $data['subtotal'],
+    //             'discount_amount' => $data['discount_amount'] ?? 0.00,
+    //             'tax_amount'      => $data['tax_amount'] ?? 0.00,
+    //             'total_amount'    => $data['total_amount'],
+    //             'order_type'      => $orderType,
+    //             'status'          => $orderStatus,
+    //         ];
+
+    //         if ($activeShift && Schema::hasColumn('orders', 'shift_id')) {
+    //             $orderPayload['shift_id'] = $activeShift->id;
+    //         }
+
+    //         // ដាក់ table_id / table_name តែពេល orders table មាន column ទាំងនោះ
+    //         if (Schema::hasColumn('orders', 'table_id')) {
+    //             $orderPayload['table_id'] = $tableId;
+    //         }
+    //         if (Schema::hasColumn('orders', 'table_name')) {
+    //             $orderPayload['table_name'] = $tableName;
+    //         }
+
+    //         $order = Order::create($orderPayload);
+
+    //         // បើមានតុពិតប្រាកដ (ភាគច្រើនពី Web) អាច Update ស្ថានភាពតុបាន ដោយមិនប៉ះពាល់ App
+    //         if ($tableId && Schema::hasTable('tables') && Schema::hasColumn('tables', 'status')) {
+    //             $tableModel = Table::find($tableId);
+    //             if ($tableModel) {
+    //                 $tableModel->status = ($orderType === 'dine_in' && $orderStatus !== 'completed')
+    //                     ? 'occupied'
+    //                     : 'available';
+    //                 $tableModel->save();
+    //             }
+    //         }
+
+    //         if ($orderType === 'delivery') {
+    //             $deliveryFee     = $data['delivery_fee'] ?? $data['amount'] ?? 0.00;
+    //             $deliveryPartner = $data['delivery_partner'] ?? $data['note'] ?? 'Grab Express';
+
+    //             Delivery::create([
+    //                 'order_id'         => $order->id,
+    //                 'pickup_address'   => $data['pickup_address'] ?? 'Store Address',
+    //                 'delivery_address' => $data['delivery_address'] ?? $customer->address,
+    //                 'delivery_fee'     => $deliveryFee,
+    //                 'delivery_partner' => $deliveryPartner,
+    //                 'receiver_name'    => $data['receiver_name'] ?? $customer->name,
+    //                 'receiver_phone'   => $data['receiver_phone'] ?? $customer->phone,
+    //                 'note'             => $data['note'] ?? null,
+    //                 'store_lat'        => $data['store_lat'] ?? 11.5564,
+    //                 'store_lng'        => $data['store_lng'] ?? 104.9282,
+    //                 'customer_lat'     => $data['customer_lat'] ?? 11.5650,
+    //                 'customer_lng'     => $data['customer_lng'] ?? 104.9150,
+    //                 'status'           => 'pending',
+    //             ]);
+    //         }
+
+    //         $invoicePayload = [
+    //             'order_id'       => $order->id,
+    //             'invoice_number' => 'INV-' . $data['order_number'],
+    //             'user_id'        => $data['user_id'],
+    //             'subtotal'       => $data['subtotal'],
+    //             'tax'            => $data['tax_amount'] ?? 0.00,
+    //             'discount'       => $data['discount_amount'] ?? 0.00,
+    //             'grand_total'    => $data['total_amount'],
+    //             'payment_method' => $data['payment_method'],
+    //             'status'         => $invoiceStatus,
+    //         ];
+
+    //         if ($activeShift && Schema::hasColumn('invoices', 'shift_id')) {
+    //             $invoicePayload['shift_id'] = $activeShift->id;
+    //         }
+
+    //         $invoice = Invoice::create($invoicePayload);
+
+    //         foreach ($data['items'] as $item) {
+    //             OrderDetail::create([
+    //                 'order_id'     => $order->id,
+    //                 'product_id'   => $item['product_id'],
+    //                 'product_name' => $item['product_name'] ?? (Product::find($item['product_id'])->name ?? 'Unknown'),
+    //                 'unit_price'   => $item['unit_price'],
+    //                 'quantity'     => $item['quantity'],
+    //                 'total_price'  => $item['total_price'],
+    //             ]);
+
+    //             InvoiceItem::create([
+    //                 'invoice_id'  => $invoice->id,
+    //                 'product_id'  => $item['product_id'],
+    //                 'quantity'    => $item['quantity'],
+    //                 'unit_price'  => $item['unit_price'],
+    //                 'total_price' => $item['total_price'],
+    //             ]);
+
+    //             $product = Product::find($item['product_id']);
+    //             if ($product) {
+    //                 $product->stock_quantity -= $item['quantity'];
+    //                 $product->save();
+    //             }
+
+    //             StockMovement::create([
+    //                 'product_id'   => $item['product_id'],
+    //                 'user_id'      => $data['user_id'],
+    //                 'type'         => 'out',
+    //                 'quantity'     => $item['quantity'],
+    //                 'reference_no' => $data['order_number'],
+    //                 'note'         => 'Sale via POS Order',
+    //             ]);
+    //         }
+
+    //         $isPaidNow = ($orderType !== 'delivery');
+    //         if ($isPaidNow || isset($data['amount_paid'])) {
+    //             Payment::create([
+    //                 'order_id'       => $order->id,
+    //                 'payment_method' => $data['payment_method'],
+    //                 'amount'         => $data['amount_paid'] ?? 0,
+    //                 'change_amount'  => $data['change_amount'] ?? 0,
+    //                 'status'         => $isPaidNow ? 'success' : 'pending',
+    //             ]);
+    //         }
+
+    //         // Update តួលេខលក់ទៅលើវេនបញ្ជីដែលកំពុងបើក (បើ order ត្រូវបានទូទាត់រួច)
+    //         if ($activeShift && $isPaidNow) {
+    //             $amt    = (float) ($data['total_amount'] ?? 0);
+    //             $method = strtolower((string) ($data['payment_method'] ?? 'cash'));
+
+    //             $cashAdd = 0.0;
+    //             $khqrAdd = 0.0;
+    //             $cardAdd = 0.0;
+
+    //             if (str_contains($method, 'khqr') || str_contains($method, 'bakong') || str_contains($method, 'qr')) {
+    //                 $khqrAdd = $amt;
+    //             } elseif (str_contains($method, 'card') || str_contains($method, 'bank') || str_contains($method, 'transfer')) {
+    //                 $cardAdd = $amt;
+    //             } else {
+    //                 $cashAdd = $amt;
+    //             }
+
+    //             $newTotalSales = round((float) $activeShift->total_sales + $amt, 2);
+    //             $newCashSales  = round((float) $activeShift->cash_sales + $cashAdd, 2);
+    //             $newKhqrSales  = round((float) $activeShift->khqr_sales + $khqrAdd, 2);
+    //             $newCardSales  = round((float) $activeShift->card_sales + $cardAdd, 2);
+    //             $newOrdersCnt  = (int) $activeShift->orders_count + 1;
+    //             $newExpected   = round((float) $activeShift->opening_cash + $newCashSales, 2);
+
+    //             $activeShift->update([
+    //                 'total_sales'   => $newTotalSales,
+    //                 'cash_sales'    => $newCashSales,
+    //                 'khqr_sales'    => $newKhqrSales,
+    //                 'card_sales'    => $newCardSales,
+    //                 'orders_count'  => $newOrdersCnt,
+    //                 'expected_cash' => $newExpected,
+    //             ]);
+    //         }
+
+    //         $orderLoaded = $order->load(['details', 'payment', 'customer', 'delivery']);
+    //         if ($orderType === 'delivery') {
+    //             $delivery = $orderLoaded->delivery;
+    //             if ($delivery) {
+    //                 $this->sendDeliveryAlertToTelegram($orderLoaded, $delivery);
+    //             }
+    //         } else {
+    //             $this->sendInvoiceToTelegram($orderLoaded, $invoice);
+    //         }
+
+    //         return $orderLoaded;
+    //     });
+    // }
 
     protected function sendDeliveryAlertToTelegram($order, $delivery)
     {

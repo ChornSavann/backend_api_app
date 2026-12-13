@@ -31,6 +31,10 @@
     use App\Http\Controllers\CashShiftController;
     use App\Http\Controllers\PaymentController;
     use App\Http\Controllers\CategorySpendingController;
+    use App\Http\Controllers\SettingController;
+    use App\Http\Controllers\BankController;
+    use App\Http\Controllers\TelegramOrderController;
+
 
     Route::post('/telegram/login', [TelegramAuthController::class, 'verifyAndLogin']);
     Route::middleware('jwt.auth')->group(function () {
@@ -101,7 +105,7 @@
     // កំណត់ Role ឱ្យ User/Employee
     Route::post('/employees/{id}/assign-role', [RoleController::class, 'assignRole']);
     Route::get('/roles/{id}/permissions', [RoleController::class, 'getrolewithpermissions']);
-   
+
 
     Route::prefix('permissions')->group(function () {
         Route::get('/', [PermissionController::class, 'index']);
@@ -128,7 +132,9 @@
 
     Route::get('/products/count', [ProductController::class, 'getProductCount']);
     Route::get('/products/low-stock', [ProductController::class, 'lowStockProducts']);
+    Route::get('/products/lowstock', [ProductController::class, 'lowstock']);
     Route::get('/products/min-qty', [ProductController::class, 'getproductMinQty']);
+    // Route::get("/product/low",[ProductController::class,'getlowStockProducts']);
     Route::get('/products', [ProductController::class, 'index']);
     Route::get('/products/{id}', [ProductController::class, 'show']);
     Route::post('/products', [ProductController::class, 'store']);
@@ -240,7 +246,6 @@
     // Route::middleware('auth:sanctum')->put('/profile/change-password', [UserController::class, 'changePassword']);
     Route::middleware('jwt.auth')->group(function () {
         Route::put('/profile/change-password', [UserController::class, 'changePassword']);
-        // បើចង់គាំទ្រ POST ផង អាចថែមជួរនេះបាន៖
         Route::post('/profile/change-password', [UserController::class, 'changePassword']);
     });
     Route::post('/forgot-password', [UserController::class, 'forgotPassword']);
@@ -302,10 +307,6 @@
     });
 
 
-
-
-
-
     Route::prefix('reportsfinance')->group(function () {
         // 🟢 1. General & Summaries
         Route::get('/', [ReportfinanceController::class, 'getReportData']);
@@ -357,12 +358,11 @@
 
     Route::apiResource('tables', TableController::class);
 
-    // Route::middleware('auth:sanctum')->group(function () {
-    //     Route::get('/shifts', [CashShiftController::class, 'index']);
-    //     Route::get('/shifts/current', [CashShiftController::class, 'current']);
-    //     Route::post('/shifts/open', [CashShiftController::class, 'open']);
-    //     Route::post('/shifts/{id}/close', [CashShiftController::class, 'close']);
-    // });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/settings', [SettingController::class, 'index']);
+        Route::put('/settings', [SettingController::class, 'update']);
+    });
 
     Route::get('/shifts', [CashShiftController::class, 'index']);
     Route::get('/shifts/current', [CashShiftController::class, 'current']);
@@ -376,4 +376,19 @@
         Route::get('/summary-today', [PaymentController::class, 'summaryToday']);
     });
 
-    Route::get("/category-spending",[CategorySpendingController::class,'dailyByCategory']);
+    Route::get("/category-spending", [CategorySpendingController::class, 'dailyByCategory']);
+
+    Route::middleware('jwt.auth')->prefix('/bank-accounts')->group(function () {
+        Route::get('/', [BankController::class, 'index']);
+        Route::post('/', [BankController::class, 'store']);
+        Route::get('/{id}', [BankController::class, 'show']);
+        Route::put('/{id}', [BankController::class, 'update']);
+        Route::delete('/{id}', [BankController::class, 'destroy']);
+
+        Route::prefix('/public/tg-orders')->group(function () {
+            Route::get('/menu', [TelegramOrderController::class, 'menu']);
+            Route::post('/', [TelegramOrderController::class, 'storeHold']);
+            Route::get('/holds', [TelegramOrderController::class, 'listHolds']);
+            Route::post('/{orderNumber}/complete-hold', [TelegramOrderController::class, 'releaseHold']);
+        });
+    });

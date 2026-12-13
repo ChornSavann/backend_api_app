@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Mail;
 use App\Services\JwtService;
 use Illuminate\Support\Facades\Log;
 use \Illuminate\Support\Facades\Auth;
+use App\Services\ProductService;
 
 
 
@@ -24,10 +25,12 @@ use \Illuminate\Support\Facades\Auth;
 class AuthController extends Controller
 {
     protected AuthServiceInterface $authService;
+    protected ProductService $productService;
 
-    public function __construct(AuthServiceInterface $authService)
+    public function __construct(AuthServiceInterface $authService, ProductService $productService)
     {
         $this->authService = $authService;
+        $this->productService = $productService;
     }
 
 
@@ -280,6 +283,60 @@ class AuthController extends Controller
     // }
 
 
+    // public function login(Request $request)
+    // {
+    //     $request->validate([
+    //         'email'    => 'required|string',
+    //         'password' => 'required|string',
+    //     ]);
+
+    //     $loginInput = trim($request->email);
+
+    //     $user = User::with('role:id,name')
+    //         ->where('email', $loginInput)
+    //         ->orWhere('name', $loginInput)
+    //         ->first();
+
+    //     if (!$user || !Hash::check($request->password, $user->password)) {
+    //         return response()->json([
+    //             'success' => false,
+    //             'message' => 'អ៊ីមែល/ឈ្មោះ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ',
+    //         ], 401);
+    //     }
+
+    //     AuthLog::updateOrCreate(
+    //         ['user_id' => $user->id],
+    //         [
+    //             'action'    => 'LOGIN',
+    //             'timestamp' => now(),
+    //         ]
+    //     );
+    //     $todayKey = 'low_stock_login_alert_' . now()->format('Y-m-d');
+
+    //     // ផ្ញើតែម្តងប៉ុណ្ណោះពេលមានអ្នក Login ដំបូងប្រចាំថ្ងៃ (ការពារកុំឱ្យផ្ញើញឹកពេក)
+    //     if (!Cache::has($todayKey)) {
+    //         $this->productService->getLowStockProducts(true);
+    //         Cache::put($todayKey, true, now()->endOfDay());
+    //     }
+    //     $this->sendTelegramLoginAlert($user, $request, 'Credentials');
+
+    //     $jwtService = app(JwtService::class);
+    //     $token = $jwtService->generateToken($user);
+
+    //     return response()->json([
+    //         'success'    => true,
+    //         'token'      => $token,
+    //         'token_type' => 'Bearer',
+    //         'user'       => [
+    //             'id'        => $user->id,
+    //             'name'      => $user->name,
+    //             'email'     => $user->email,
+    //             'role_id'   => $user->role_id,
+    //             'role'      => $user->role?->name,
+    //             'image_url' => $user->image_url ?? $user->image ?? '',
+    //         ],
+    //     ]);
+    // }
     public function login(Request $request)
     {
         $request->validate([
@@ -290,8 +347,10 @@ class AuthController extends Controller
         $loginInput = trim($request->email);
 
         $user = User::with('role:id,name')
-            ->where('email', $loginInput)
-            ->orWhere('name', $loginInput)
+            ->where(function ($q) use ($loginInput) {
+                $q->where('email', $loginInput)
+                    ->orWhere('name', $loginInput);
+            })
             ->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
@@ -308,6 +367,18 @@ class AuthController extends Controller
                 'timestamp' => now(),
             ]
         );
+
+        $todayKey = 'low_stock_login_alert_' . now()->format('Y-m-d');
+
+        // ផ្ញើតែម្តងប៉ុណ្ណោះពេលមានអ្នក Login ដំបូងប្រចាំថ្ងៃ
+        if (!Cache::has($todayKey)) {
+            try {
+                $this->productService->getLowStockProducts(true);
+                Cache::put($todayKey, true, now()->endOfDay());
+            } catch (\Throwable $e) {
+                Log::warning('Low stock login alert failed: ' . $e->getMessage());
+            }
+        }
 
         $this->sendTelegramLoginAlert($user, $request, 'Credentials');
 
