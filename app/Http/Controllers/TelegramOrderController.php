@@ -74,7 +74,11 @@ class TelegramOrderController extends Controller
     public function listHolds(): JsonResponse
     {
         $holds = Order::with(['details', 'customer'])
-            ->where('status', 'hold')
+            ->where(function ($q) {
+                $q->where('order_type', 'pos_hold')
+                    ->orWhere('status', 'hold');
+            })
+            ->whereNotIn('status', ['completed', 'paid', 'cancelled'])
             ->latest('id')
             ->get()
             ->map(function (Order $ord) {
@@ -106,7 +110,10 @@ class TelegramOrderController extends Controller
     // 4. ពេល Admin ចុច "បន្តគិតលុយនៅ POS" ឬលុប Hold Order -> ប្តូរស្ថានភាពតុទៅ available វិញ
     public function releaseHold(string $orderNumber): JsonResponse
     {
-        $order = Order::where('order_number', $orderNumber)->where('status', 'hold')->first();
+        $order = Order::where('order_number', $orderNumber)
+            ->whereNotIn('status', ['completed', 'paid', 'cancelled'])
+            ->first();
+
         if ($order) {
             $order->update(['status' => 'cancelled']);
             if ($order->table_id) {

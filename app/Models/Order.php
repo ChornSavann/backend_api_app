@@ -25,6 +25,8 @@ class Order extends Model
         'subtotal',
         'order_type',
         'discount_amount',
+        'table_id',      // <-- បន្ថែម
+        'table_name',    // <-- បន្ថែម
         'tax_amount',
         'total_amount',
         'status',
@@ -34,7 +36,7 @@ class Order extends Model
     protected $guarded = ['id'];
     public function details()
     {
-        return $this->hasMany(OrderDetail::class,'order_id');
+        return $this->hasMany(OrderDetail::class, 'order_id');
     }
     public function customer()
     {
