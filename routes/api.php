@@ -35,7 +35,6 @@
     use App\Http\Controllers\BankController;
     use App\Http\Controllers\TelegramOrderController;
 
-
     Route::post('/telegram/login', [TelegramAuthController::class, 'verifyAndLogin']);
     Route::middleware('jwt.auth')->group(function () {
         Route::get('/me', function (\Illuminate\Http\Request $request) {
@@ -378,17 +377,17 @@
 
     Route::get("/category-spending", [CategorySpendingController::class, 'dailyByCategory']);
 
-    Route::middleware('jwt.auth')->prefix('/bank-accounts')->group(function () {
-        Route::get('/', [BankController::class, 'index']);
-        Route::post('/', [BankController::class, 'store']);
-        Route::get('/{id}', [BankController::class, 'show']);
-        Route::put('/{id}', [BankController::class, 'update']);
-        Route::delete('/{id}', [BankController::class, 'destroy']);
+   Route::middleware('jwt.auth')->prefix('/bank-accounts')->group(function () {
+    Route::get('/', [BankController::class, 'index']);
+    Route::post('/', [BankController::class, 'store']);
+    Route::get('/{id}', [BankController::class, 'show']);
+    Route::put('/{id}', [BankController::class, 'update']);
+    Route::delete('/{id}', [BankController::class, 'destroy']);
+});
 
-        Route::prefix('/public/tg-orders')->group(function () {
-            Route::get('/menu', [TelegramOrderController::class, 'menu']);
-            Route::post('/', [TelegramOrderController::class, 'storeHold']);
-            Route::get('/holds', [TelegramOrderController::class, 'listHolds']);
-            Route::post('/{orderNumber}/complete-hold', [TelegramOrderController::class, 'releaseHold']);
-        });
-    });
+Route::prefix('/public/tg-orders')->group(function () {
+    Route::get('/menu', [TelegramOrderController::class, 'menu']);
+    Route::post('/', [TelegramOrderController::class, 'storeHold']);
+    Route::get('/holds', [TelegramOrderController::class, 'listHolds']);
+    Route::post('/{orderNumber}/complete-hold', [TelegramOrderController::class, 'releaseHold']);
+});
