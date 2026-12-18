@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('employees', function (Blueprint $table) {
-            $table->integer('emp_id');
+            $table->integer('emp_id')->unique();
             $table->unsignedBigInteger('user_id')->nullable()->comment('ភ្ជាប់ជាមួយ users.id បើមានគណនី Login');
             $table->string('emp_code', 30)->unique()->comment('ឧ. EMP-001');
             $table->string('full_name_en', 150);

@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('attendance_logs', function (Blueprint $table) {
             $table->id('log_id');
-            $table->unsignedBigInteger('emp_id');
+            $table->integer('emp_id');
             $table->date('work_date');
             $table->dateTime('check_in')->nullable();
             $table->dateTime('check_out')->nullable();
