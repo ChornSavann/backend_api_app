@@ -438,4 +438,22 @@ class UserController extends Controller
             ], 500);
         }
     }
+
+    public function updatePermissions(Request $request,int $id)
+    {
+        $request->validate([
+            'allowed_pages' => 'required|array',
+            'allowed_pages.*' => 'string',
+        ]);
+
+        $user = User::findOrFail($id);
+        $user->allowed_pages = $request->allowed_pages;
+        $user->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'បានរក្សាទុកសិទ្ធិប្រើប្រាស់ទំព័រដោយជោគជ័យ',
+            'data' => $user,
+        ]);
+    }
 }

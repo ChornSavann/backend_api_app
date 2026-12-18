@@ -24,6 +24,7 @@ class User extends Authenticatable
         'email',
         'image',
         'phone',
+        'allowed_pages',
         'role_id',
         'password',
     ];
@@ -59,8 +60,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'allowed_pages' => 'array', // <-- បន្ថែមបន្ទាត់នេះ
         ];
     }
+
+  
     public function role()
     {
         return $this->belongsTo(Role::class, 'role_id');

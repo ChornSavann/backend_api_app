@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class StockAdjustmentController extends Controller
 {
+    
     // public function getInventoryStatus(Request $request)
     // {
     //     $products = Product::with('category')
@@ -41,6 +42,8 @@ class StockAdjustmentController extends Controller
 
     //     return response()->json(['success' => true, 'data' => $products]);
     // }
+
+    
     public function getInventoryStatus(Request $request)
     {
         $products = Product::with('category')
@@ -60,6 +63,8 @@ class StockAdjustmentController extends Controller
 
                 return [
                     'id'             => $product->id,
+                    'barcode'       =>$product->barcode,
+                    'brand'         =>$product->brand->name??"Uncategorized",
                     'name'           => $product->name,
                     'sku'            => $product->sku ?? 'N/A',
                     'category'       => $product->category->name ?? 'Uncategorized',

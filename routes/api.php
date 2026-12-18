@@ -34,6 +34,15 @@
     use App\Http\Controllers\SettingController;
     use App\Http\Controllers\BankController;
     use App\Http\Controllers\TelegramOrderController;
+    use App\Http\Controllers\HR\DepartmentController;
+    use App\Http\Controllers\HR\PositionController;
+    use App\Http\Controllers\HR\EmployeeController;
+    use App\Http\Controllers\HR\ShiftController;
+    use App\Http\Controllers\HR\AttendanceLogController;
+    use App\Http\Controllers\HR\LeaveBalanceController;
+    use App\Http\Controllers\HR\LeaveRequestController;
+    use App\Http\Controllers\HR\PublicHolidayController;
+    use App\Http\Controllers\HR\TelegramHrController;
 
     Route::post('/telegram/login', [TelegramAuthController::class, 'verifyAndLogin']);
     Route::middleware('jwt.auth')->group(function () {
@@ -59,7 +68,8 @@
     });
 
 
-    Route::middleware('jwt.auth')->post('/logout', [AuthController::class, 'logout']);
+    // Route::middleware('jwt.auth')->post('/logout', [AuthController::class, 'logout']);
+    Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/users/{id}/force-logoutuser', [AuthController::class, 'adminForceLogoutUser']);
     Route::middleware('jwt.auth')->post('/refresh-token', [AuthController::class, 'refreshToken']);
     Route::post('/login-user', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -88,7 +98,7 @@
     Route::get('/users/{id}', [UserController::class, 'show']);
     Route::post('/register', [UserController::class, 'store']);
     Route::post('/createuser', [UserController::class, 'createuser']);
-
+    Route::put('/users/{id}/permissions', [UserController::class, 'updatePermissions']);
     Route::post('/users/{id}', [UserController::class, 'update']);
     Route::post('/updateuser/{id}', [UserController::class, 'updateuser']);
 
@@ -377,19 +387,68 @@
 
     Route::get("/category-spending", [CategorySpendingController::class, 'dailyByCategory']);
 
-   Route::middleware('jwt.auth')->prefix('/bank-accounts')->group(function () {
-    Route::get('/', [BankController::class, 'index']);
-    Route::post('/', [BankController::class, 'store']);
-    Route::get('/{id}', [BankController::class, 'show']);
-    Route::put('/{id}', [BankController::class, 'update']);
-    Route::delete('/{id}', [BankController::class, 'destroy']);
+    Route::middleware('jwt.auth')->prefix('/bank-accounts')->group(function () {
+        Route::get('/', [BankController::class, 'index']);
+        Route::post('/', [BankController::class, 'store']);
+        Route::get('/{id}', [BankController::class, 'show']);
+        Route::put('/{id}', [BankController::class, 'update']);
+        Route::delete('/{id}', [BankController::class, 'destroy']);
+    });
+
+    Route::prefix('/public/tg-orders')->group(function () {
+        Route::get('/menu', [TelegramOrderController::class, 'menu']);
+        Route::post('/', [TelegramOrderController::class, 'storeHold']);
+        Route::get('/holds', [TelegramOrderController::class, 'listHolds']);
+        Route::post('/{orderNumber}/complete-hold', [TelegramOrderController::class, 'releaseHold']);
+        Route::post('/lock-table', [TelegramOrderController::class, 'lockTable']);
+        Route::post('/unlock-table', [TelegramOrderController::class, 'unlockTable']);
+    });
+
+    Route::prefix('hr')->middleware('jwt.auth')->group(function () {
+        Route::apiResource('departments', DepartmentController::class);
+        Route::apiResource('positions', PositionController::class);
+        Route::apiResource('employees', EmployeeController::class);
+        Route::apiResource('shifts', ShiftController::class);
+    });
+
+    Route::prefix('hr')->group(function () {
+        Route::get('attendance-logs', [AttendanceLogController::class, 'index']);
+        Route::post('attendance-logs', [AttendanceLogController::class, 'store']);
+        Route::post('attendance-logs/check-in', [AttendanceLogController::class, 'checkIn']);
+        Route::post('attendance-logs/check-out', [AttendanceLogController::class, 'checkOut']);
+        Route::put('attendance-logs/{id}', [AttendanceLogController::class, 'update']);
+        Route::delete('attendance-logs/{id}', [AttendanceLogController::class, 'destroy']);
+    });
+
+    Route::prefix('hr')->group(function () {
+    // Leave Balances
+    Route::get('leave-balances', [LeaveBalanceController::class, 'index']);
+    Route::post('leave-balances', [LeaveBalanceController::class, 'store']);
+    Route::put('leave-balances/{id}', [LeaveBalanceController::class, 'update']);
+    Route::delete('leave-balances/{id}', [LeaveBalanceController::class, 'destroy']);
+
+    // Leave Requests
+    Route::get('leave-requests', [LeaveRequestController::class, 'index']);
+    Route::post('leave-requests', [LeaveRequestController::class, 'store']);
+    Route::put('leave-requests/{id}', [LeaveRequestController::class, 'update']);
+    Route::post('leave-requests/{id}/approve', [LeaveRequestController::class, 'approve']);
+    Route::post('leave-requests/{id}/reject', [LeaveRequestController::class, 'reject']);
+    Route::delete('leave-requests/{id}', [LeaveRequestController::class, 'destroy']);
 });
 
-Route::prefix('/public/tg-orders')->group(function () {
-    Route::get('/menu', [TelegramOrderController::class, 'menu']);
-    Route::post('/', [TelegramOrderController::class, 'storeHold']);
-    Route::get('/holds', [TelegramOrderController::class, 'listHolds']);
-    Route::post('/{orderNumber}/complete-hold', [TelegramOrderController::class, 'releaseHold']);
-    Route::post('/lock-table', [TelegramOrderController::class, 'lockTable']);
-    Route::post('/unlock-table', [TelegramOrderController::class, 'unlockTable']);
+Route::prefix('hr')->group(function () {
+    // Public Holidays (PH)
+    Route::get('public-holidays', [PublicHolidayController::class, 'index']);
+    Route::post('public-holidays', [PublicHolidayController::class, 'store']);
+    Route::put('public-holidays/{id}', [PublicHolidayController::class, 'update']);
+    Route::delete('public-holidays/{id}', [PublicHolidayController::class, 'destroy']);
+});
+
+
+Route::prefix('telegram')->group(function () {
+    Route::post('/webhook', [TelegramHrController::class, 'webhook']);
+    Route::get('/me', [TelegramHrController::class, 'me']);
+    Route::post('/check-in', [TelegramHrController::class, 'checkIn']);
+    Route::post('/check-out', [TelegramHrController::class, 'checkOut']);
+    Route::post('/leave-request', [TelegramHrController::class, 'requestLeave']);
 });

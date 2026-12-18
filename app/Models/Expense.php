@@ -11,6 +11,7 @@ class Expense extends Model
     protected $fillable = [
         'expense_type_id',
         'user_id',
+        'title',
         'amount',
         'payment_method',
         'reference_no',
@@ -31,6 +32,6 @@ class Expense extends Model
     }
     public function delivery()
     {
-        return $this->hasOne(Delivery::class, 'expense_id'); 
+        return $this->hasOne(Delivery::class, 'expense_id');
     }
 }

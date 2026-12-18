@@ -337,6 +337,7 @@ class AuthController extends Controller
     //         ],
     //     ]);
     // }
+
     public function login(Request $request)
     {
         $request->validate([
@@ -390,12 +391,13 @@ class AuthController extends Controller
             'token'      => $token,
             'token_type' => 'Bearer',
             'user'       => [
-                'id'        => $user->id,
-                'name'      => $user->name,
-                'email'     => $user->email,
-                'role_id'   => $user->role_id,
-                'role'      => $user->role?->name,
-                'image_url' => $user->image_url ?? $user->image ?? '',
+                'id'            => $user->id,
+                'name'          => $user->name,
+                'email'         => $user->email,
+                'role_id'       => $user->role_id,
+                'role'          => $user->role?->name,
+                'image_url'     => $user->image_url ?? $user->image ?? '',
+                'allowed_pages' => $user->allowed_pages,
             ],
         ]);
     }
@@ -485,6 +487,7 @@ class AuthController extends Controller
                 'role_id'   => $user->role_id,
                 'role'      => $user->role?->name,
                 'image_url' => $user->image_url ?? $user->image ?? '',
+                'allowed_pages' => $user->allowed_pages,
             ],
             'message'     => 'ចូលប្រព័ន្ធបានជោគជ័យ',
         ]);

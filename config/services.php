@@ -49,4 +49,11 @@ return [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
         'chat_id'   => env('TELEGRAM_CHAT_ID'),
     ],
+    'telegram_hr' => [
+        'token' => env('TELEGRAM_HR_BOT_TOKEN'),
+        'webapp_url' => env('TELEGRAM_HR_WEBAPP_URL'),
+        'office_lat' => (float) env('OFFICE_LATITUDE', 11.5564),
+        'office_lng' => (float) env('OFFICE_LONGITUDE', 104.9282),
+        'allowed_radius' => (int) env('OFFICE_ALLOWED_RADIUS', 150),
+    ],
 ];

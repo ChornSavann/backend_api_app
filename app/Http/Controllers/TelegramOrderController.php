@@ -63,6 +63,61 @@ class TelegramOrderController extends Controller
         return response()->json(['message' => 'Table unlocked']);
     }
 
+    // public function menu(Request $request): JsonResponse
+    // {
+    //     $sessionId = trim((string) $request->query('session_id', ''));
+    //     $holds = Cache::get(self::CACHE_KEY, []);
+    //     $locks = $this->getActiveLocks();
+
+    //     $heldTableNames = collect($holds)
+    //         ->pluck('table_name')
+    //         ->filter()
+    //         ->map(fn($n) => strtolower(trim((string) $n)))
+    //         ->all();
+
+    //     $heldTableIds = collect($holds)
+    //         ->pluck('table_id')
+    //         ->filter()
+    //         ->map(fn($id) => (string) $id)
+    //         ->all();
+
+    //     $tables = Table::query()
+    //         ->orderBy('name')
+    //         ->get()
+    //         ->map(function ($tb) use ($heldTableNames, $heldTableIds, $locks, $sessionId) {
+    //             $normName = strtolower(trim((string) $tb->name));
+
+    //             $isHeld = in_array($normName, $heldTableNames, true)
+    //                 || in_array((string) $tb->id, $heldTableIds, true);
+
+    //             if ($isHeld) {
+    //                 $tb->status = 'hold';
+    //                 return $tb;
+    //             }
+
+    //             $lockInfo = $locks[$normName] ?? null;
+    //             if ($lockInfo && ($lockInfo['session_id'] ?? '') !== $sessionId) {
+    //                 $tb->status = 'hold';
+    //                 $tb->locked_by_other = true;
+    //             }
+
+    //             return $tb;
+    //         });
+
+    //     $products = Product::query()
+    //         ->where('stock_quantity', '>', 0)
+    //         ->where(function ($q) {
+    //             $q->whereNull('alert_quantity')
+    //                 ->orWhereColumn('stock_quantity', '>=', 'alert_quantity');
+    //         })
+    //         ->orderBy('name')
+    //         ->get();
+
+    //     return response()->json([
+    //         'tables'   => $tables,
+    //         'products' => $products,
+    //     ]);
+    // }
     public function menu(Request $request): JsonResponse
     {
         $sessionId = trim((string) $request->query('session_id', ''));
@@ -105,6 +160,7 @@ class TelegramOrderController extends Controller
             });
 
         $products = Product::query()
+            ->with(['category:id,name', 'brand:id,name'])
             ->where('stock_quantity', '>', 0)
             ->where(function ($q) {
                 $q->whereNull('alert_quantity')

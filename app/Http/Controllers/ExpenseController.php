@@ -38,7 +38,6 @@ class ExpenseController extends Controller
     {
         $data = $request->all();
         if (isset($data['expense_date'])) {
-            // 🟢 ប្រើ parse() ជំនួសឱ្យ createFromFormat() ដើម្បីឱ្យវាស្គាល់គ្រប់ទម្រង់ដែលផ្ញើមកពី Flutter ដោយស្វ័យប្រវត្តិ
             $data['expense_date'] = Carbon::parse($data['expense_date'])->format('Y-m-d');
         }
         $expense = $this->expenseService->create($data);
