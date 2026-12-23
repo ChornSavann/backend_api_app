@@ -43,6 +43,9 @@
     use App\Http\Controllers\HR\LeaveRequestController;
     use App\Http\Controllers\HR\PublicHolidayController;
     use App\Http\Controllers\HR\TelegramHrController;
+    use App\Http\Controllers\Api\BackupController;
+    use App\Http\Controllers\PaymentWebhookController;
+    use App\Http\Controllers\BakongPaymentController;
 
     Route::post('/telegram/login', [TelegramAuthController::class, 'verifyAndLogin']);
     Route::middleware('jwt.auth')->group(function () {
@@ -67,6 +70,11 @@
         Route::get('/user-profile', [AuthController::class, 'getProfile']);
     });
 
+    Route::post('/bakong/generate-qr', [BakongPaymentController::class, 'generateKhqr']);
+    Route::post('/bakong/generate-aba-qr', [BakongPaymentController::class, 'generateAbaKhqr']);
+    Route::post('/bakong/generate-wing-qr', [BakongPaymentController::class, 'generateWingKhqr']);
+    Route::post('/bakong/check-status', [BakongPaymentController::class, 'checkTransactionStatus']);
+    Route::post('/orders/{orderId}/bakong-md5', [BakongPaymentController::class, 'saveKhqrMd5']);
 
     // Route::middleware('jwt.auth')->post('/logout', [AuthController::class, 'logout']);
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -222,6 +230,7 @@
     });
     //orders
     Route::get('/orders', [\App\Http\Controllers\OrderController::class, 'index']);
+    Route::post('/payments/callback', [PaymentWebhookController::class, 'handleCallback']);
     Route::get('/orders/delivery-orders', [OrderController::class, 'getDeliveryOrders']);
     Route::post('/orders', [\App\Http\Controllers\OrderController::class, 'store']);
     Route::patch('/orders/deliveries/{id}/status', [OrderController::class, 'updateDeliveryStatus']);
@@ -390,8 +399,10 @@
     Route::middleware('jwt.auth')->prefix('/bank-accounts')->group(function () {
         Route::get('/', [BankController::class, 'index']);
         Route::post('/', [BankController::class, 'store']);
-        Route::get('/{id}', [BankController::class, 'show']);
-        Route::put('/{id}', [BankController::class, 'update']);
+        Route::get('/{bank}', [BankController::class, 'show']);
+        Route::put('/{bank}', [BankController::class, 'update']);
+        Route::patch('/{bank}/toggle-status', [BankController::class, 'toggleStatus']);
+        Route::patch('/{bank}/set-default', [BankController::class, 'setDefault']);
         Route::delete('/{id}', [BankController::class, 'destroy']);
     });
 
@@ -421,34 +432,42 @@
     });
 
     Route::prefix('hr')->group(function () {
-    // Leave Balances
-    Route::get('leave-balances', [LeaveBalanceController::class, 'index']);
-    Route::post('leave-balances', [LeaveBalanceController::class, 'store']);
-    Route::put('leave-balances/{id}', [LeaveBalanceController::class, 'update']);
-    Route::delete('leave-balances/{id}', [LeaveBalanceController::class, 'destroy']);
+        // Leave Balances
+        Route::get('leave-balances', [LeaveBalanceController::class, 'index']);
+        Route::post('leave-balances', [LeaveBalanceController::class, 'store']);
+        Route::put('leave-balances/{id}', [LeaveBalanceController::class, 'update']);
+        Route::delete('leave-balances/{id}', [LeaveBalanceController::class, 'destroy']);
 
-    // Leave Requests
-    Route::get('leave-requests', [LeaveRequestController::class, 'index']);
-    Route::post('leave-requests', [LeaveRequestController::class, 'store']);
-    Route::put('leave-requests/{id}', [LeaveRequestController::class, 'update']);
-    Route::post('leave-requests/{id}/approve', [LeaveRequestController::class, 'approve']);
-    Route::post('leave-requests/{id}/reject', [LeaveRequestController::class, 'reject']);
-    Route::delete('leave-requests/{id}', [LeaveRequestController::class, 'destroy']);
-});
+        // Leave Requests
+        Route::get('leave-requests', [LeaveRequestController::class, 'index']);
+        Route::post('leave-requests', [LeaveRequestController::class, 'store']);
+        Route::put('leave-requests/{id}', [LeaveRequestController::class, 'update']);
+        Route::post('leave-requests/{id}/approve', [LeaveRequestController::class, 'approve']);
+        Route::post('leave-requests/{id}/reject', [LeaveRequestController::class, 'reject']);
+        Route::delete('leave-requests/{id}', [LeaveRequestController::class, 'destroy']);
+    });
 
-Route::prefix('hr')->group(function () {
-    // Public Holidays (PH)
-    Route::get('public-holidays', [PublicHolidayController::class, 'index']);
-    Route::post('public-holidays', [PublicHolidayController::class, 'store']);
-    Route::put('public-holidays/{id}', [PublicHolidayController::class, 'update']);
-    Route::delete('public-holidays/{id}', [PublicHolidayController::class, 'destroy']);
-});
+    Route::prefix('hr')->group(function () {
+        // Public Holidays (PH)
+        Route::get('public-holidays', [PublicHolidayController::class, 'index']);
+        Route::post('public-holidays', [PublicHolidayController::class, 'store']);
+        Route::put('public-holidays/{id}', [PublicHolidayController::class, 'update']);
+        Route::delete('public-holidays/{id}', [PublicHolidayController::class, 'destroy']);
+    });
 
 
-Route::prefix('telegram')->group(function () {
-    Route::post('/webhook', [TelegramHrController::class, 'webhook']);
-    Route::get('/me', [TelegramHrController::class, 'me']);
-    Route::post('/check-in', [TelegramHrController::class, 'checkIn']);
-    Route::post('/check-out', [TelegramHrController::class, 'checkOut']);
-    Route::post('/leave-request', [TelegramHrController::class, 'requestLeave']);
-});
+    Route::prefix('telegram')->group(function () {
+        Route::post('/webhook', [TelegramHrController::class, 'webhook']);
+        Route::get('/me', [TelegramHrController::class, 'me']);
+        Route::post('/check-in', [TelegramHrController::class, 'checkIn']);
+        Route::post('/check-out', [TelegramHrController::class, 'checkOut']);
+        Route::post('/leave-request', [TelegramHrController::class, 'requestLeave']);
+    });
+
+
+
+
+    Route::middleware('jwt.auth')->prefix('backup')->group(function () {
+        Route::get('/download', [BackupController::class, 'download']);
+        Route::post('/restore', [BackupController::class, 'restore']);
+    });

@@ -56,4 +56,25 @@ return [
         'office_lng' => (float) env('OFFICE_LONGITUDE', 104.9282),
         'allowed_radius' => (int) env('OFFICE_ALLOWED_RADIUS', 150),
     ],
+
+    'telegram_backup' => [
+        'token'   => env('TELEGRAM_BACKUP_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_BACKUP_CHAT_ID'),
+    ],
+   
+
+    'bakong' => [
+        'base_url'      => env('BAKONG_BASE_URL', 'https://api-bakong.nbc.gov.kh'),
+        'token'         => env('BAKONG_TOKEN'),
+        'account_id'    => env('BAKONG_ACCOUNT_ID'),
+        'merchant_name' => env('BAKONG_MERCHANT_NAME', 'POS Shop'),
+        'merchant_city' => env('BAKONG_MERCHANT_CITY', 'Phnom Penh'),
+    ],
+
+    'templates' => [
+        'aba'    => env('ABA_KHQR_TEMPLATE', ''),
+        'wing'   => env('WING_KHQR_TEMPLATE', ''),
+        'acleda' => env('ACLEDA_KHQR_TEMPLATE', ''),
+        'bakong' => env('BAKONG_KHQR_TEMPLATE', ''),
+    ],
 ];

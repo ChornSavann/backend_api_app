@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
+use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 class PaymentController extends Controller
 {
@@ -101,5 +103,51 @@ class PaymentController extends Controller
                 'total'         => $total,
             ],
         ]);
+    }
+
+    public function createPayWayCheckout(Request $request, $orderId)
+    {
+        $order = Order::findOrFail($orderId);
+
+        $url        = config('services.payway.url');
+        $merchantId = config('services.payway.merchant_id');
+        $apiKey     = config('services.payway.api_key');
+
+        $reqTime    = gmdate('YmdHis');
+        $tranId     = (string) ($order->id . time());
+        $amount     = number_format((float) $order->total_amount, 2, '.', '');
+        $currency   = 'USD';
+        $paymentOpt = $request->input('payment_option', 'abapay_khqr'); // abapay_khqr | abapay | cards
+        $returnUrl  = base64_encode(config('services.payway.callback_url'));
+
+        // return_params ដែលនឹងត្រឡប់មកវិញក្នុង Webhook Callback
+        $returnParams = json_encode([
+            'order_id'  => (string) $order->id,
+            'amount'    => (float) $amount,
+            'client_id' => (string) ($order->customer_id ?? '0'),
+        ]);
+
+        // បង្កើត hash (HMAC-SHA512 Base64) តាមលំដាប់របស់ ABA PayWay
+        $b4hash = $reqTime . $merchantId . $tranId . $amount . $returnParams . $paymentOpt . $returnUrl . $currency;
+        $hash   = base64_encode(hash_hmac('sha512', $b4hash, $apiKey, true));
+
+        $payload = [
+            'req_time'       => $reqTime,
+            'merchant_id'    => $merchantId,
+            'tran_id'        => $tranId,
+            'amount'         => $amount,
+            'currency'       => $currency,
+            'payment_option' => $paymentOpt,
+            'return_url'     => $returnUrl,
+            'return_params'  => $returnParams,
+            'hash'           => $hash,
+        ];
+
+        $response = Http::asMultipart()->post($url, $payload);
+
+        return response()->json([
+            'tran_id' => $tranId,
+            'payway'  => $response->json(),
+        ], $response->status());
     }
 }

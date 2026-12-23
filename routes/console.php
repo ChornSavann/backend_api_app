@@ -16,3 +16,4 @@ Schedule::call(function () {
 Schedule::command('stock:check-low')
     ->dailyAt('08:00')
     ->timezone('Asia/Phnom_Penh');
+Schedule::command('db:backup-daily')->dailyAt('01:00');

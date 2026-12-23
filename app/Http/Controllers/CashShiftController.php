@@ -69,11 +69,80 @@ class CashShiftController extends Controller
         ]);
     }
 
+    // public function open(Request $request): JsonResponse
+    // {
+    //     $validated = $request->validate([
+    //         'opening_cash' => ['required', 'numeric', 'min:0'],
+    //         'note'         => ['nullable', 'string', 'max:500'],
+    //     ]);
+
+    //     $resolved = $this->resolveAuthenticatedUser($request);
+    //     if ($resolved['blacklisted'] ?? false) {
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'Token នេះត្រូវបានចាកចេញ (Logout) រួចហើយ',
+    //         ], 401);
+    //     }
+
+    //     $user = $resolved['user'];
+
+    //     if (!$user || !$user->id) {
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'សូម Login ជាមុនសិន មុនពេលបើកបញ្ជី។',
+    //         ], 401);
+    //     }
+
+    //     $existingOpen = CashShift::where('status', 'open')
+    //         ->where('user_id', $user->id)
+    //         ->first();
+
+    //     if ($existingOpen) {
+    //         return response()->json([
+    //             'status'  => false,
+    //             'message' => 'អ្នកកំពុងមានវេនបញ្ជីដែលមិនទាន់បិទនៅឡើយ។',
+    //             'data'    => $this->formatShiftPayload($existingOpen),
+    //         ], 422);
+    //     }
+
+    //     $now = now();
+    //     $countToday = CashShift::whereDate('opened_at', $now->toDateString())->count() + 1;
+    //     $shiftNumber = 'SHF-' . $now->format('Ymd') . '-' . str_pad((string) $countToday, 2, '0', STR_PAD_LEFT);
+    //     $openingCash = round((float) $validated['opening_cash'], 2);
+
+    //     $shift = CashShift::create([
+    //         'shift_number'  => $shiftNumber,
+    //         'user_id'       => $user->id,
+    //         'store_id'      => $user->store_id ?? null,
+    //         'opening_cash'  => $openingCash,
+    //         'expected_cash' => $openingCash,
+    //         'total_sales'   => 0,
+    //         'cash_sales'    => 0,
+    //         'khqr_sales'    => 0,
+    //         'card_sales'    => 0,
+    //         'orders_count'  => 0,
+    //         'status'        => 'open',
+    //         'note'          => $validated['note'] ?? null,
+    //         'opened_at'     => $now,
+    //     ]);
+
+    //     $shift->load('user:id,name,email');
+
+    //     return response()->json([
+    //         'status'  => true,
+    //         'message' => 'បើកបញ្ជីជោគជ័យ',
+    //         'data'    => $this->formatShiftPayload($shift),
+    //     ], 201);
+    // }
     public function open(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'opening_cash' => ['required', 'numeric', 'min:0'],
+            'opening_cash' => ['required', 'numeric', 'min:1'],
             'note'         => ['nullable', 'string', 'max:500'],
+        ], [
+            'opening_cash.required' => 'សូមបញ្ចូលចំនួនទឹកប្រាក់បើកបញ្ជី។',
+            'opening_cash.numeric'  => 'ចំនួនទឹកប្រាក់ត្រូវតែជាលេខ។',
+            'opening_cash.min'      => 'ចំនួនទឹកប្រាក់បើកបញ្ជីត្រូវតែចាប់ពី 1 ឡើងទៅ។',
         ]);
 
         $resolved = $this->resolveAuthenticatedUser($request);
@@ -242,7 +311,7 @@ class CashShiftController extends Controller
         ], 201);
     }
 
-    
+
     private function resolveAuthenticatedUser(Request $request): array
     {
         $user = $request->user()
@@ -278,7 +347,6 @@ class CashShiftController extends Controller
                     }
                 }
             } catch (\Throwable $e) {
-                
             }
         }
 
