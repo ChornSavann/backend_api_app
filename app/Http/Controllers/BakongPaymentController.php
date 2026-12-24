@@ -217,17 +217,215 @@ class BakongPaymentController extends Controller
     /**
      * 4. ឆែកស្ថានភាពការបង់ប្រាក់សម្រាប់ ABA, Wing, និង Bakong តាម MD5
      */
+    // public function checkTransactionStatus(Request $request)
+    // {
+    //     $request->validate([
+    //         'md5' => ['required', 'string', 'regex:/^[a-fA-F0-9]{32}$/'],
+    //     ]);
+
+    //     $md5 = strtolower(trim((string) $request->md5));
+
+    //     // 1. ឆែកក្នុង Database មុនគេ (បើ confirm រួចហើយ)
+    //     $existingPayment = Payment::where('transaction_id', $md5)->first();
+    //     if ($existingPayment && $existingPayment->status === 'success') {
+    //         return response()->json([
+    //             'paid'           => true,
+    //             'order_id'       => $existingPayment->order_id,
+    //             'payment_method' => $existingPayment->payment_method,
+    //             'message'        => 'Payment already confirmed',
+    //             'data'           => [
+    //                 'amount'   => (float) $existingPayment->amount,
+    //                 'currency' => $existingPayment->currency ?? 'USD',
+    //                 'hash'     => $existingPayment->bank_ref,
+    //             ],
+    //         ], 200);
+    //     }
+
+    //     // 2. ឆែកជាមួយ Bakong Open API
+    //     $baseUrl = rtrim((string) (config('services.bakong.base_url') ?: env('BAKONG_BASE_URL', 'https://api-bakong.nbc.gov.kh')), '/');
+    //     $token   = trim((string) (config('services.bakong.token') ?: env('BAKONG_TOKEN')));
+
+    //     if ($token === '') {
+    //         return response()->json([
+    //             'paid'           => false,
+    //             'upstream_error' => true,
+    //             'message'        => 'BAKONG_TOKEN is not configured in .env',
+    //         ], 200);
+    //     }
+
+    //     try {
+    //         $response = Http::withToken($token)
+    //             ->withoutVerifying()
+    //             ->timeout(10)
+    //             ->retry(1, 300, throw: false)
+    //             ->acceptJson()
+    //             ->asJson()
+    //             ->post("{$baseUrl}/v1/check_transaction_by_md5", [
+    //                 'md5' => $md5,
+    //             ]);
+    //     } catch (ConnectionException $e) {
+    //         Log::warning('Bakong check_transaction_by_md5 connection timeout', [
+    //             'md5'   => $md5,
+    //             'error' => $e->getMessage(),
+    //         ]);
+
+    //         return response()->json([
+    //             'paid'           => false,
+    //             'upstream_error' => true,
+    //             'status'         => 504,
+    //             'message'        => 'Bakong API connection timeout',
+    //         ], 200);
+    //     }
+
+    //     if (!$response->successful()) {
+    //         $upstreamStatus = $response->status();
+    //         $upstreamBody   = $response->json() ?? $response->body();
+    //         Log::warning('Bakong check_transaction_by_md5 failed', [
+    //             'md5'             => $md5,
+    //             'upstream_status' => $upstreamStatus,
+    //             'upstream_body'   => $upstreamBody,
+    //         ]);
+
+    //         if (in_array($upstreamStatus, [401, 403], true)) {
+    //             return response()->json([
+    //                 'paid'    => false,
+    //                 'message' => 'Bakong token unauthorized or expired',
+    //                 'error'   => $upstreamBody,
+    //             ], $upstreamStatus);
+    //         }
+
+    //         return response()->json([
+    //             'paid'           => false,
+    //             'upstream_error' => true,
+    //             'status'         => $upstreamStatus,
+    //             'message'        => 'Bakong API temporarily unavailable',
+    //             'error'          => $upstreamBody,
+    //         ], 200);
+    //     }
+
+    //     $result = $response->json() ?? [];
+
+    //     // ការពារកុំឱ្យ spam request ពេលអស់ Daily Limit (errorCode 17)
+    //     if ((int) ($result['errorCode'] ?? 0) === 17) {
+    //         return response()->json([
+    //             'paid'           => false,
+    //             'limit_exceeded' => true,
+    //             'message'        => $result['responseMessage'] ?? 'Daily request limit exceeded',
+    //             'raw'            => $result,
+    //         ], 429);
+    //     }
+
+    //     if ((int) ($result['responseCode'] ?? -1) === 0 && !empty($result['data'])) {
+    //         $txData        = is_array($result['data']) ? $result['data'] : [];
+    //         $paidOrderId   = null;
+    //         $paymentMethod = 'Bakong KHQR';
+
+    //         DB::transaction(function () use ($md5, $txData, $result, &$paidOrderId, &$paymentMethod) {
+    //             $payment = Payment::where('transaction_id', $md5)->lockForUpdate()->first();
+    //             if (!$payment || $payment->status === 'success') {
+    //                 return;
+    //             }
+
+    //             $paymentMethod = $payment->payment_method ?: 'Bakong KHQR';
+    //             $paidAmount    = (float) ($txData['amount'] ?? $payment->amount);
+    //             $currency      = strtoupper((string) ($txData['currency'] ?? $payment->currency ?? 'USD'));
+
+    //             $payment->update([
+    //                 'bank_ref'     => $txData['hash'] ?? $txData['externalRef'] ?? $payment->bank_ref,
+    //                 'amount'       => $paidAmount,
+    //                 'currency'     => $currency,
+    //                 'status'       => 'success',
+    //                 'raw_response' => $result,
+    //                 'paid_at'      => now(),
+    //             ]);
+
+    //             $order = Order::lockForUpdate()->find($payment->order_id);
+    //             if (!$order) {
+    //                 return;
+    //             }
+
+    //             $paidOrderId    = $order->id;
+    //             $newOrderStatus = ($order->order_type === 'delivery') ? 'preparing' : 'completed';
+    //             $order->update(['status' => $newOrderStatus]);
+
+    //             $invoice = Invoice::where('order_id', $order->id)->first();
+    //             if ($invoice) {
+    //                 $invoice->update([
+    //                     'status'         => 'paid',
+    //                     'payment_method' => $paymentMethod,
+    //                 ]);
+    //             }
+
+    //             if (Schema::hasTable('cash_shifts')) {
+    //                 $activeShift = CashShift::where('status', 'open')
+    //                     ->when($order->user_id, fn($q) => $q->where('user_id', $order->user_id))
+    //                     ->latest('id')
+    //                     ->first();
+
+    //                 if ($activeShift) {
+    //                     $newTotalSales = round((float) $activeShift->total_sales + $paidAmount, 2);
+    //                     $newKhqrSales  = round((float) $activeShift->khqr_sales + $paidAmount, 2);
+    //                     $newExpected   = round((float) $activeShift->opening_cash + (float) $activeShift->cash_sales, 2);
+
+    //                     $shiftUpdate = [
+    //                         'total_sales'  => $newTotalSales,
+    //                         'khqr_sales'   => $newKhqrSales,
+    //                         'orders_count' => (int) $activeShift->orders_count + 1,
+    //                     ];
+
+    //                     if (Schema::hasColumn('cash_shifts', 'expected_cash')) {
+    //                         $shiftUpdate['expected_cash'] = $newExpected;
+    //                     }
+
+    //                     $activeShift->update($shiftUpdate);
+
+    //                     if (Schema::hasColumn('orders', 'shift_id') && !$order->shift_id) {
+    //                         $order->update(['shift_id' => $activeShift->id]);
+    //                     }
+    //                     if ($invoice && Schema::hasColumn('invoices', 'shift_id') && !$invoice->shift_id) {
+    //                         $invoice->update(['shift_id' => $activeShift->id]);
+    //                     }
+    //                 }
+    //             }
+    //         });
+
+    //         return response()->json([
+    //             'paid'           => true,
+    //             'order_id'       => $paidOrderId,
+    //             'payment_method' => $paymentMethod,
+    //             'message'        => "Payment confirmed via {$paymentMethod}",
+    //             'data'           => $txData,
+    //         ], 200);
+    //     }
+
+    //     return response()->json([
+    //         'paid'    => false,
+    //         'message' => $result['responseMessage'] ?? 'Transaction not found / pending',
+    //         'raw'     => $result,
+    //     ], 200);
+    // }
+
     public function checkTransactionStatus(Request $request)
     {
         $request->validate([
-            'md5' => ['required', 'string', 'regex:/^[a-fA-F0-9]{32}$/'],
+            'md5'      => ['required', 'string', 'regex:/^[a-fA-F0-9]{32}$/'],
+            'order_id' => ['nullable', 'integer'],
         ]);
 
         $md5 = strtolower(trim((string) $request->md5));
 
         // 1. ឆែកក្នុង Database មុនគេ (បើ confirm រួចហើយ)
-        $existingPayment = Payment::where('transaction_id', $md5)->first();
+        $existingPayment = Payment::where('transaction_id', $md5)
+            ->when($request->filled('order_id'), function ($q) use ($request) {
+                $q->orWhere('order_id', (int) $request->order_id);
+            })
+            ->first();
+
         if ($existingPayment && $existingPayment->status === 'success') {
+            Order::where('id', $existingPayment->order_id)
+                ->where('status', '!=', 'completed')
+                ->update(['status' => 'completed']);
+
             return response()->json([
                 'paid'           => true,
                 'order_id'       => $existingPayment->order_id,
@@ -280,7 +478,6 @@ class BakongPaymentController extends Controller
         if (!$response->successful()) {
             $upstreamStatus = $response->status();
             $upstreamBody   = $response->json() ?? $response->body();
-
             Log::warning('Bakong check_transaction_by_md5 failed', [
                 'md5'             => $md5,
                 'upstream_status' => $upstreamStatus,
@@ -321,9 +518,27 @@ class BakongPaymentController extends Controller
             $paidOrderId   = null;
             $paymentMethod = 'Bakong KHQR';
 
-            DB::transaction(function () use ($md5, $txData, $result, &$paidOrderId, &$paymentMethod) {
-                $payment = Payment::where('transaction_id', $md5)->lockForUpdate()->first();
-                if (!$payment || $payment->status === 'success') {
+            DB::transaction(function () use ($request, $md5, $txData, $result, &$paidOrderId, &$paymentMethod) {
+                $payment = Payment::where('transaction_id', $md5)
+                    ->when($request->filled('order_id'), function ($q) use ($request) {
+                        $q->orWhere('order_id', (int) $request->order_id);
+                    })
+                    ->lockForUpdate()
+                    ->first();
+
+                if (!$payment) {
+                    Log::warning('Bakong paid but Payment record NOT FOUND in database', [
+                        'md5'      => $md5,
+                        'order_id' => $request->order_id,
+                    ]);
+                    return;
+                }
+
+                if ($payment->status === 'success') {
+                    $paidOrderId = $payment->order_id;
+                    Order::where('id', $payment->order_id)
+                        ->where('status', '!=', 'completed')
+                        ->update(['status' => 'completed']);
                     return;
                 }
 
@@ -332,12 +547,13 @@ class BakongPaymentController extends Controller
                 $currency      = strtoupper((string) ($txData['currency'] ?? $payment->currency ?? 'USD'));
 
                 $payment->update([
-                    'bank_ref'     => $txData['hash'] ?? $txData['externalRef'] ?? $payment->bank_ref,
-                    'amount'       => $paidAmount,
-                    'currency'     => $currency,
-                    'status'       => 'success',
-                    'raw_response' => $result,
-                    'paid_at'      => now(),
+                    'transaction_id' => $md5,
+                    'bank_ref'       => $txData['hash'] ?? $txData['externalRef'] ?? $payment->bank_ref,
+                    'amount'         => $paidAmount,
+                    'currency'       => $currency,
+                    'status'         => 'success',
+                    'raw_response'   => $result,
+                    'paid_at'        => now(),
                 ]);
 
                 $order = Order::lockForUpdate()->find($payment->order_id);
@@ -345,9 +561,8 @@ class BakongPaymentController extends Controller
                     return;
                 }
 
-                $paidOrderId    = $order->id;
-                $newOrderStatus = ($order->order_type === 'delivery') ? 'preparing' : 'completed';
-                $order->update(['status' => $newOrderStatus]);
+                $paidOrderId = $order->id;
+                $order->update(['status' => 'completed']);
 
                 $invoice = Invoice::where('order_id', $order->id)->first();
                 if ($invoice) {

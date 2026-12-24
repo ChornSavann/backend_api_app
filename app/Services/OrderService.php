@@ -622,12 +622,18 @@ class OrderService implements OrderServiceInterface
             || str_contains($paymentMethod, 'qr')
             || str_contains($paymentMethod, 'payway');
 
+        // ឆែកថា Frontend បានបញ្ជាក់ការបង់ប្រាក់តាម Bakong/QR រួចហើយឬនៅ
+        $isAlreadyPaid = (($data['status'] ?? null) === 'completed')
+            || (!empty($data['transaction_id']) && !empty($data['bank_ref']));
+
         $isHoldOrder   = in_array($orderType, ['pos_hold', 'hold'], true);
-        $isUnpaidOrder = $isHoldOrder || ($orderType === 'delivery') || $isOnlinePay;
+        $isUnpaidOrder = !$isAlreadyPaid && ($isHoldOrder || ($orderType === 'delivery') || $isOnlinePay);
 
         $orderStatus = $isHoldOrder
             ? 'hold'
-            : (($orderType === 'delivery' || $isOnlinePay) ? 'pending' : 'completed');
+            : ($isAlreadyPaid
+                ? 'completed'
+                : (($orderType === 'delivery' || $isOnlinePay) ? 'pending' : 'completed'));
 
         return [
             'order_type'     => $orderType,
