@@ -21,6 +21,10 @@ class ProductService
         return $this->productRepository->CountProducts();
     }
 
+    public function posProducts(){
+        return $this->productRepository->posProduct();
+    }
+    
     public function getProductsWithMinQty()
     {
         return $this->productRepository->getProductsWithMinQty();

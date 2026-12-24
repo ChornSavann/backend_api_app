@@ -3,19 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
-use App\Models\OrderDetail;
-use App\Models\Payment;
 use Illuminate\Http\Request;
-use App\Models\Customer;
 use Illuminate\Http\JsonResponse;
-
-use Illuminate\Support\Facades\DB;
 use App\Services\Interface\OrderServiceInterface;
 use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
-    protected $orderService;
+    protected OrderServiceInterface $orderService;
 
     public function __construct(OrderServiceInterface $orderService)
     {
@@ -35,34 +30,6 @@ class OrderController extends Controller
 
     public function create() {}
 
-
-    // public function store(Request $request): JsonResponse
-    // {
-    //     $request->validate([
-    //         'order_number'   => 'required|string|unique:orders',
-    //         'user_id'        => 'required|integer',
-    //         'subtotal'       => 'required|numeric',
-    //         'total_amount'   => 'required|numeric',
-    //         'payment_method' => 'required|string',
-    //         'amount_paid'    => 'required|numeric',
-    //         'change_amount'  => 'required|numeric',
-    //         'items'          => 'required|array|min:1',
-    //     ]);
-
-    //     try {
-    //         $order = $this->orderService->processOrder($request->all());
-    //         return response()->json([
-    //             'success' => true,
-    //             'message' => 'ការទូទាត់ប្រាក់ និងបង្កើតវិក្កយបត្របានជោគជ័យ!',
-    //             'data'    => $order
-    //         ], 200);
-    //     } catch (\Exception $e) {
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'មានបញ្ហា៖ ' . $e->getMessage()
-    //         ], 500);
-    //     }
-    // }
     
     public function store(Request $request): JsonResponse
     {
@@ -75,8 +42,6 @@ class OrderController extends Controller
             'amount_paid'    => 'required|numeric',
             'change_amount'  => 'required|numeric',
             'items'          => 'required|array|min:1',
-
-            // ការពារសម្រាប់ App (nullable) និង Web (មាន table_id ឬ table_name)
             'table_id'       => 'nullable|integer|exists:tables,id',
             'table_name'     => 'nullable|string|max:100',
         ]);

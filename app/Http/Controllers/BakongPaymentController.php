@@ -18,9 +18,7 @@ use KHQR\Models\IndividualInfo;
 
 class BakongPaymentController extends Controller
 {
-    /**
-     * 1. រក្សាទុក MD5 របស់ KHQR ដែលបានបង្កើត
-     */
+
     public function saveKhqrMd5(Request $request, int $orderId)
     {
         $request->validate([
@@ -51,9 +49,7 @@ class BakongPaymentController extends Controller
         ]);
     }
 
-    /**
-     * 2. បង្កើត KHQR (EMVCo / Bakong Dynamic) តាមរយៈ Official Bakong KHQR SDK
-     */
+
     public function generateKhqr(Request $request)
     {
         $request->validate([
@@ -133,9 +129,7 @@ class BakongPaymentController extends Controller
         ]);
     }
 
-    /**
-     * 3a. បង្កើត ABA Dynamic KHQR ដោយរក្សា Tag 40 (abaP2P) ទុកដដែល + កែ Amount + គណនា CRC16 ថ្មី
-     */
+
     public function generateAbaKhqr(Request $request)
     {
         $request->validate([
@@ -144,7 +138,6 @@ class BakongPaymentController extends Controller
             'bill_no'  => 'nullable|string|max:25',
         ]);
 
-        // ក្នុង generateAbaKhqr()
         $template = trim((string) config('services.templates.aba', ''));
 
         $result = $this->buildDynamicKhqrFromTemplate(
@@ -174,9 +167,7 @@ class BakongPaymentController extends Controller
         ]);
     }
 
-    /**
-     * 3b. បង្កើត Wing Bank Dynamic KHQR ដោយរក្សា Tag 42 (WINGP2P) ទុកដដែល + កែ Amount + គណនា CRC16 ថ្មី
-     */
+
     public function generateWingKhqr(Request $request)
     {
         $request->validate([
@@ -214,196 +205,6 @@ class BakongPaymentController extends Controller
         ]);
     }
 
-    /**
-     * 4. ឆែកស្ថានភាពការបង់ប្រាក់សម្រាប់ ABA, Wing, និង Bakong តាម MD5
-     */
-    // public function checkTransactionStatus(Request $request)
-    // {
-    //     $request->validate([
-    //         'md5' => ['required', 'string', 'regex:/^[a-fA-F0-9]{32}$/'],
-    //     ]);
-
-    //     $md5 = strtolower(trim((string) $request->md5));
-
-    //     // 1. ឆែកក្នុង Database មុនគេ (បើ confirm រួចហើយ)
-    //     $existingPayment = Payment::where('transaction_id', $md5)->first();
-    //     if ($existingPayment && $existingPayment->status === 'success') {
-    //         return response()->json([
-    //             'paid'           => true,
-    //             'order_id'       => $existingPayment->order_id,
-    //             'payment_method' => $existingPayment->payment_method,
-    //             'message'        => 'Payment already confirmed',
-    //             'data'           => [
-    //                 'amount'   => (float) $existingPayment->amount,
-    //                 'currency' => $existingPayment->currency ?? 'USD',
-    //                 'hash'     => $existingPayment->bank_ref,
-    //             ],
-    //         ], 200);
-    //     }
-
-    //     // 2. ឆែកជាមួយ Bakong Open API
-    //     $baseUrl = rtrim((string) (config('services.bakong.base_url') ?: env('BAKONG_BASE_URL', 'https://api-bakong.nbc.gov.kh')), '/');
-    //     $token   = trim((string) (config('services.bakong.token') ?: env('BAKONG_TOKEN')));
-
-    //     if ($token === '') {
-    //         return response()->json([
-    //             'paid'           => false,
-    //             'upstream_error' => true,
-    //             'message'        => 'BAKONG_TOKEN is not configured in .env',
-    //         ], 200);
-    //     }
-
-    //     try {
-    //         $response = Http::withToken($token)
-    //             ->withoutVerifying()
-    //             ->timeout(10)
-    //             ->retry(1, 300, throw: false)
-    //             ->acceptJson()
-    //             ->asJson()
-    //             ->post("{$baseUrl}/v1/check_transaction_by_md5", [
-    //                 'md5' => $md5,
-    //             ]);
-    //     } catch (ConnectionException $e) {
-    //         Log::warning('Bakong check_transaction_by_md5 connection timeout', [
-    //             'md5'   => $md5,
-    //             'error' => $e->getMessage(),
-    //         ]);
-
-    //         return response()->json([
-    //             'paid'           => false,
-    //             'upstream_error' => true,
-    //             'status'         => 504,
-    //             'message'        => 'Bakong API connection timeout',
-    //         ], 200);
-    //     }
-
-    //     if (!$response->successful()) {
-    //         $upstreamStatus = $response->status();
-    //         $upstreamBody   = $response->json() ?? $response->body();
-    //         Log::warning('Bakong check_transaction_by_md5 failed', [
-    //             'md5'             => $md5,
-    //             'upstream_status' => $upstreamStatus,
-    //             'upstream_body'   => $upstreamBody,
-    //         ]);
-
-    //         if (in_array($upstreamStatus, [401, 403], true)) {
-    //             return response()->json([
-    //                 'paid'    => false,
-    //                 'message' => 'Bakong token unauthorized or expired',
-    //                 'error'   => $upstreamBody,
-    //             ], $upstreamStatus);
-    //         }
-
-    //         return response()->json([
-    //             'paid'           => false,
-    //             'upstream_error' => true,
-    //             'status'         => $upstreamStatus,
-    //             'message'        => 'Bakong API temporarily unavailable',
-    //             'error'          => $upstreamBody,
-    //         ], 200);
-    //     }
-
-    //     $result = $response->json() ?? [];
-
-    //     // ការពារកុំឱ្យ spam request ពេលអស់ Daily Limit (errorCode 17)
-    //     if ((int) ($result['errorCode'] ?? 0) === 17) {
-    //         return response()->json([
-    //             'paid'           => false,
-    //             'limit_exceeded' => true,
-    //             'message'        => $result['responseMessage'] ?? 'Daily request limit exceeded',
-    //             'raw'            => $result,
-    //         ], 429);
-    //     }
-
-    //     if ((int) ($result['responseCode'] ?? -1) === 0 && !empty($result['data'])) {
-    //         $txData        = is_array($result['data']) ? $result['data'] : [];
-    //         $paidOrderId   = null;
-    //         $paymentMethod = 'Bakong KHQR';
-
-    //         DB::transaction(function () use ($md5, $txData, $result, &$paidOrderId, &$paymentMethod) {
-    //             $payment = Payment::where('transaction_id', $md5)->lockForUpdate()->first();
-    //             if (!$payment || $payment->status === 'success') {
-    //                 return;
-    //             }
-
-    //             $paymentMethod = $payment->payment_method ?: 'Bakong KHQR';
-    //             $paidAmount    = (float) ($txData['amount'] ?? $payment->amount);
-    //             $currency      = strtoupper((string) ($txData['currency'] ?? $payment->currency ?? 'USD'));
-
-    //             $payment->update([
-    //                 'bank_ref'     => $txData['hash'] ?? $txData['externalRef'] ?? $payment->bank_ref,
-    //                 'amount'       => $paidAmount,
-    //                 'currency'     => $currency,
-    //                 'status'       => 'success',
-    //                 'raw_response' => $result,
-    //                 'paid_at'      => now(),
-    //             ]);
-
-    //             $order = Order::lockForUpdate()->find($payment->order_id);
-    //             if (!$order) {
-    //                 return;
-    //             }
-
-    //             $paidOrderId    = $order->id;
-    //             $newOrderStatus = ($order->order_type === 'delivery') ? 'preparing' : 'completed';
-    //             $order->update(['status' => $newOrderStatus]);
-
-    //             $invoice = Invoice::where('order_id', $order->id)->first();
-    //             if ($invoice) {
-    //                 $invoice->update([
-    //                     'status'         => 'paid',
-    //                     'payment_method' => $paymentMethod,
-    //                 ]);
-    //             }
-
-    //             if (Schema::hasTable('cash_shifts')) {
-    //                 $activeShift = CashShift::where('status', 'open')
-    //                     ->when($order->user_id, fn($q) => $q->where('user_id', $order->user_id))
-    //                     ->latest('id')
-    //                     ->first();
-
-    //                 if ($activeShift) {
-    //                     $newTotalSales = round((float) $activeShift->total_sales + $paidAmount, 2);
-    //                     $newKhqrSales  = round((float) $activeShift->khqr_sales + $paidAmount, 2);
-    //                     $newExpected   = round((float) $activeShift->opening_cash + (float) $activeShift->cash_sales, 2);
-
-    //                     $shiftUpdate = [
-    //                         'total_sales'  => $newTotalSales,
-    //                         'khqr_sales'   => $newKhqrSales,
-    //                         'orders_count' => (int) $activeShift->orders_count + 1,
-    //                     ];
-
-    //                     if (Schema::hasColumn('cash_shifts', 'expected_cash')) {
-    //                         $shiftUpdate['expected_cash'] = $newExpected;
-    //                     }
-
-    //                     $activeShift->update($shiftUpdate);
-
-    //                     if (Schema::hasColumn('orders', 'shift_id') && !$order->shift_id) {
-    //                         $order->update(['shift_id' => $activeShift->id]);
-    //                     }
-    //                     if ($invoice && Schema::hasColumn('invoices', 'shift_id') && !$invoice->shift_id) {
-    //                         $invoice->update(['shift_id' => $activeShift->id]);
-    //                     }
-    //                 }
-    //             }
-    //         });
-
-    //         return response()->json([
-    //             'paid'           => true,
-    //             'order_id'       => $paidOrderId,
-    //             'payment_method' => $paymentMethod,
-    //             'message'        => "Payment confirmed via {$paymentMethod}",
-    //             'data'           => $txData,
-    //         ], 200);
-    //     }
-
-    //     return response()->json([
-    //         'paid'    => false,
-    //         'message' => $result['responseMessage'] ?? 'Transaction not found / pending',
-    //         'raw'     => $result,
-    //     ], 200);
-    // }
 
     public function checkTransactionStatus(Request $request)
     {
@@ -413,8 +214,6 @@ class BakongPaymentController extends Controller
         ]);
 
         $md5 = strtolower(trim((string) $request->md5));
-
-        // 1. ឆែកក្នុង Database មុនគេ (បើ confirm រួចហើយ)
         $existingPayment = Payment::where('transaction_id', $md5)
             ->when($request->filled('order_id'), function ($q) use ($request) {
                 $q->orWhere('order_id', (int) $request->order_id);
@@ -439,7 +238,6 @@ class BakongPaymentController extends Controller
             ], 200);
         }
 
-        // 2. ឆែកជាមួយ Bakong Open API
         $baseUrl = rtrim((string) (config('services.bakong.base_url') ?: env('BAKONG_BASE_URL', 'https://api-bakong.nbc.gov.kh')), '/');
         $token   = trim((string) (config('services.bakong.token') ?: env('BAKONG_TOKEN')));
 
@@ -502,8 +300,6 @@ class BakongPaymentController extends Controller
         }
 
         $result = $response->json() ?? [];
-
-        // ការពារកុំឱ្យ spam request ពេលអស់ Daily Limit (errorCode 17)
         if ((int) ($result['errorCode'] ?? 0) === 17) {
             return response()->json([
                 'paid'           => false,
@@ -621,9 +417,7 @@ class BakongPaymentController extends Controller
         ], 200);
     }
 
-    /**
-     * Helper: បង្កើត Dynamic KHQR ពី template EMVCo TLV
-     */
+
     private function buildDynamicKhqrFromTemplate(
         string $template,
         float $amount,
@@ -680,9 +474,7 @@ class BakongPaymentController extends Controller
         ];
     }
 
-    /**
-     * Helper: Parse EMVCo TLV string ទៅជា array [tag => value]
-     */
+
     private function parseEmvTlv(string $data): array
     {
         $tags   = [];
@@ -704,17 +496,12 @@ class BakongPaymentController extends Controller
         return $tags;
     }
 
-    /**
-     * Helper: Build EMVCo TLV pair
-     */
+
     private function tlv(string $id, string $value): string
     {
         return $id . str_pad((string) strlen($value), 2, '0', STR_PAD_LEFT) . $value;
     }
 
-    /**
-     * Helper: គណនា CRC16-CCITT (Polynomial 0x1021, Init 0xFFFF)
-     */
     private function calculateCrc16(string $payload): string
     {
         $crc = 0xFFFF;

@@ -25,6 +25,15 @@ class ProductController extends Controller
         ], 200);
     }
 
+    public function posProduct(): JsonResponse
+    {
+        $products = $this->productService->posProducts();
+        return response()->json([
+            'success' => true,
+            'data' => $products
+        ], 200);
+    }
+    
     public function index(): JsonResponse
     {
         $products = $this->productService->getAllProducts();

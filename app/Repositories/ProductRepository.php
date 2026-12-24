@@ -8,6 +8,8 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\Eloquent\Collection;
+use Override;
+
 class ProductRepository implements ProductInterface
 {
     public function getAllProducts()
@@ -17,9 +19,16 @@ class ProductRepository implements ProductInterface
 
     public function getProductsWithMinQty()
     {
-
         return Product::with(['category', 'brand', 'unit'])
-            ->where('stock_quantity', '>=', 10)
+            ->where('stock_quantity', '>=', 'alert_quantity')
+            ->latest('created_at')
+            ->get();
+    }
+
+    public function posProduct()
+    {
+        return Product::with(['category', 'brand', 'unit'])
+            ->whereColumn('stock_quantity', '>=', 'alert_quantity')
             ->latest('created_at')
             ->get();
     }

@@ -153,6 +153,7 @@
     Route::get('/products/min-qty', [ProductController::class, 'getproductMinQty']);
     // Route::get("/product/low",[ProductController::class,'getlowStockProducts']);
     Route::get('/products', [ProductController::class, 'index']);
+    Route::get('/products/pos', [ProductController::class, 'posProduct']);
     Route::get('/products/{id}', [ProductController::class, 'show']);
     Route::post('/products', [ProductController::class, 'store']);
     Route::post('/products/{id}', [ProductController::class, 'update']);
