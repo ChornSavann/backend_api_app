@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -16,7 +17,6 @@ class JwtService
 
     public function __construct()
     {
-        // អានតាម config() ជំនួស env() ដើម្បីឲ្យធ្វើការត្រឹមត្រូវពេល config:cache
         $rawSecret = (string) (
             config('services.jwt.secret')
             ?? config('jwt.secret')
@@ -66,5 +66,38 @@ class JwtService
         } catch (Throwable $e) {
             return null;
         }
+    }
+
+    public function isTokenRevoked(object $payload): bool
+    {
+        $userId = (int) ($payload->sub ?? 0);
+        if ($userId <= 0) {
+            return true;
+        }
+
+        // 1. ឆែក force logout timestamp តាម user
+        $forcedAt = (int) Cache::get("jwt_force_logout_user_{$userId}", 0);
+        $issuedAt = (int) ($payload->iat ?? 0);
+        if ($forcedAt > 0 && $issuedAt <= $forcedAt) {
+            return true;
+        }
+
+        // 2. ឆែក jti blacklist (បើមាន logout/revoke ជាលក្ខណៈ token)
+        $jti = (string) ($payload->jti ?? '');
+        if ($jti !== '' && Cache::has("jwt_blacklist_{$jti}")) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function decodeAndValidate(string $token): ?object
+    {
+        $payload = $this->decodeToken($token);
+        if (!$payload) {
+            return null;
+        }
+
+        return $this->isTokenRevoked($payload) ? null : $payload;
     }
 }

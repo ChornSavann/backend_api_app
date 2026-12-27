@@ -19,9 +19,6 @@ use Illuminate\Support\Facades\Log;
 use \Illuminate\Support\Facades\Auth;
 use App\Services\ProductService;
 
-
-
-
 class AuthController extends Controller
 {
     protected AuthServiceInterface $authService;
@@ -46,28 +43,7 @@ class AuthController extends Controller
         ], 200);
     }
 
-    // public function getProfile(Request $request)
-    // {
 
-    //     $user = $request->user()->load('role');
-
-    //     return response()->json([
-    //         'success' => true,
-    //         'data' => [
-    //             'id' => $user->id,
-    //             'name' => $user->name,
-    //             'email' => $user->email,
-    //             'phone' => $user->phone,
-    //             'image_url' => $user->image_url,
-    //             'role_id' => $user->role_id,
-    //             'role' => $user->role ? [
-    //                 'id' => $user->role->id,
-    //                 'name' => $user->role->name,
-    //                 'description' => $user->role->description,
-    //             ] : null,
-    //         ]
-    //     ], 200);
-    // }
     public function getProfile(Request $request): JsonResponse
     {
         $user = $request->user()?->load('role');
@@ -117,11 +93,6 @@ class AuthController extends Controller
             'user' => $result['user']
         ], 201);
     }
-
-
-
-
-
 
 
     public function adminForceLogout(int $id): JsonResponse
@@ -203,6 +174,7 @@ class AuthController extends Controller
         }
     }
 
+
     private function sendTelegramLoginAlert(User $user, Request $request, string $method = 'Credentials'): void
     {
         $loginChatIds = (string) env('TELEGRAM_LOGIN_CHAT_ID', '');
@@ -216,12 +188,13 @@ class AuthController extends Controller
             $v
         );
 
-        $name  = $escape((string) ($user->name ?? 'User'));
-        $email = $escape((string) ($user->email ?? '-'));
-        $role  = $escape((string) ($user->role?->name ?? $user->role_id ?? '-'));
-        $ip    = $request->ip() ?? 'unknown';
-        $agent = $escape(mb_strimwidth((string) ($request->userAgent() ?? 'unknown'), 0, 100, '...'));
-        $time  = now()->setTimezone(config('app.timezone', 'Asia/Phnom_Penh'))->format('Y-m-d H:i:s');
+        $name     = $escape((string) ($user->name ?? 'User'));
+        $email    = $escape((string) ($user->email ?? '-'));
+        $role     = $escape((string) ($user->role?->name ?? $user->role_id ?? '-'));
+        $ip       = $request->ip() ?? 'unknown';
+        $location = $escape($this->getLocationFromIp($ip));
+        $agent    = $escape(mb_strimwidth((string) ($request->userAgent() ?? 'unknown'), 0, 100, '...'));
+        $time     = now()->setTimezone(config('app.timezone', 'Asia/Phnom_Penh'))->format('Y-m-d H:i:s');
 
         $text = "🔐 *User Login Alert*\n"
             . "━━━━━━━━━━━━━━━\n"
@@ -230,12 +203,46 @@ class AuthController extends Controller
             . "🛡️ *Role:* {$role}\n"
             . "🔑 *Method:* {$method}\n"
             . "🌐 *IP:* `{$ip}`\n"
+            . "📍 *Location:* {$location}\n"
             . "🕒 *Time:* `{$time}`\n"
             . "💻 *Device:* {$agent}";
 
         $this->sendTelegramAlert($loginChatIds, $text);
     }
 
+    private function getLocationFromIp(string $ip): string
+    {
+        // បើជារត់លើ Localhost ឬ Private IP
+        if (
+            in_array($ip, ['127.0.0.1', '::1', 'unknown'], true) ||
+            !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+        ) {
+            return 'Localhost / Private Network';
+        }
+
+        return Cache::remember("ip_location_{$ip}", now()->addHours(12), function () use ($ip) {
+            try {
+                $response = Http::timeout(3)
+                    ->get("http://ip-api.com/json/{$ip}?fields=status,country,regionName,city,isp");
+
+                if ($response->successful() && $response->json('status') === 'success') {
+                    $city    = $response->json('city');
+                    $region  = $response->json('regionName');
+                    $country = $response->json('country');
+                    $isp     = $response->json('isp');
+
+                    $parts = array_filter([$city, $region, $country]);
+                    $loc = implode(', ', $parts);
+
+                    return $isp ? "{$loc} ({$isp})" : ($loc ?: 'Unknown');
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Failed to get IP location for {$ip}: " . $e->getMessage());
+            }
+
+            return 'Unknown';
+        });
+    }
     // public function login(Request $request)
     // {
     //     $request->validate([
@@ -246,8 +253,10 @@ class AuthController extends Controller
     //     $loginInput = trim($request->email);
 
     //     $user = User::with('role:id,name')
-    //         ->where('email', $loginInput)
-    //         ->orWhere('name', $loginInput)
+    //         ->where(function ($q) use ($loginInput) {
+    //             $q->where('email', $loginInput)
+    //                 ->orWhere('name', $loginInput);
+    //         })
     //         ->first();
 
     //     if (!$user || !Hash::check($request->password, $user->password)) {
@@ -264,60 +273,19 @@ class AuthController extends Controller
     //             'timestamp' => now(),
     //         ]
     //     );
-    //     $jwtService = app(JwtService::class);
-    //     $token = $jwtService->generateToken($user);
 
-    //     return response()->json([
-    //         'success'    => true,
-    //         'token'      => $token,
-    //         'token_type' => 'Bearer',
-    //         'user'       => [
-    //             'id'        => $user->id,
-    //             'name'      => $user->name,
-    //             'email'     => $user->email,
-    //             'role_id'   => $user->role_id,
-    //             'role'      => $user->role?->name,
-    //             'image_url' => $user->image_url ?? $user->image ?? '',
-    //         ],
-    //     ]);
-    // }
-
-
-    // public function login(Request $request)
-    // {
-    //     $request->validate([
-    //         'email'    => 'required|string',
-    //         'password' => 'required|string',
-    //     ]);
-
-    //     $loginInput = trim($request->email);
-
-    //     $user = User::with('role:id,name')
-    //         ->where('email', $loginInput)
-    //         ->orWhere('name', $loginInput)
-    //         ->first();
-
-    //     if (!$user || !Hash::check($request->password, $user->password)) {
-    //         return response()->json([
-    //             'success' => false,
-    //             'message' => 'អ៊ីមែល/ឈ្មោះ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវទេ',
-    //         ], 401);
-    //     }
-
-    //     AuthLog::updateOrCreate(
-    //         ['user_id' => $user->id],
-    //         [
-    //             'action'    => 'LOGIN',
-    //             'timestamp' => now(),
-    //         ]
-    //     );
     //     $todayKey = 'low_stock_login_alert_' . now()->format('Y-m-d');
 
-    //     // ផ្ញើតែម្តងប៉ុណ្ណោះពេលមានអ្នក Login ដំបូងប្រចាំថ្ងៃ (ការពារកុំឱ្យផ្ញើញឹកពេក)
+    //     // ផ្ញើតែម្តងប៉ុណ្ណោះពេលមានអ្នក Login ដំបូងប្រចាំថ្ងៃ
     //     if (!Cache::has($todayKey)) {
-    //         $this->productService->getLowStockProducts(true);
-    //         Cache::put($todayKey, true, now()->endOfDay());
+    //         try {
+    //             $this->productService->getLowStockProducts(true);
+    //             Cache::put($todayKey, true, now()->endOfDay());
+    //         } catch (\Throwable $e) {
+    //             Log::warning('Low stock login alert failed: ' . $e->getMessage());
+    //         }
     //     }
+
     //     $this->sendTelegramLoginAlert($user, $request, 'Credentials');
 
     //     $jwtService = app(JwtService::class);
@@ -328,12 +296,13 @@ class AuthController extends Controller
     //         'token'      => $token,
     //         'token_type' => 'Bearer',
     //         'user'       => [
-    //             'id'        => $user->id,
-    //             'name'      => $user->name,
-    //             'email'     => $user->email,
-    //             'role_id'   => $user->role_id,
-    //             'role'      => $user->role?->name,
-    //             'image_url' => $user->image_url ?? $user->image ?? '',
+    //             'id'            => $user->id,
+    //             'name'          => $user->name,
+    //             'email'         => $user->email,
+    //             'role_id'       => $user->role_id,
+    //             'role'          => $user->role?->name,
+    //             'image_url'     => $user->image_url ?? $user->image ?? '',
+    //             'allowed_pages' => $user->allowed_pages,
     //         ],
     //     ]);
     // }
@@ -361,6 +330,16 @@ class AuthController extends Controller
             ], 401);
         }
 
+        // ✅ 1. ការពារការ Login ជាន់គ្នាលើ User តែមួយ
+        $activeKey = 'jwt_active_jti_user_' . $user->id;
+        if (Cache::has($activeKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'គណនីនេះកំពុងត្រូវបានប្រើប្រាស់នៅលើឧបករណ៍ផ្សេងហើយ។ សូមចាកចេញពីឧបករណ៍នោះជាមុនសិន ឬទាក់ទង Admin។',
+                'code'    => 'ALREADY_LOGGED_IN',
+            ], 403);
+        }
+
         AuthLog::updateOrCreate(
             ['user_id' => $user->id],
             [
@@ -370,8 +349,6 @@ class AuthController extends Controller
         );
 
         $todayKey = 'low_stock_login_alert_' . now()->format('Y-m-d');
-
-        // ផ្ញើតែម្តងប៉ុណ្ណោះពេលមានអ្នក Login ដំបូងប្រចាំថ្ងៃ
         if (!Cache::has($todayKey)) {
             try {
                 $this->productService->getLowStockProducts(true);
@@ -385,6 +362,13 @@ class AuthController extends Controller
 
         $jwtService = app(JwtService::class);
         $token = $jwtService->generateToken($user);
+        $decoded = $jwtService->decodeToken($token);
+
+        // ✅ 2. រក្សាទុក jti សម្រាប់ចាក់សោ Session
+        if (!empty($decoded->jti)) {
+            $ttlSeconds = max(1, (int) ($decoded->exp ?? time()) - time());
+            Cache::put($activeKey, $decoded->jti, now()->addSeconds($ttlSeconds));
+        }
 
         return response()->json([
             'success'    => true,
@@ -401,6 +385,7 @@ class AuthController extends Controller
             ],
         ]);
     }
+
 
 
     public function googleLogin(Request $request)
@@ -461,6 +446,16 @@ class AuthController extends Controller
             ]);
         }
 
+        // ✅ 1. ការពារការ Login ជាន់គ្នាលើ User តែមួយ
+        $activeKey = 'jwt_active_jti_user_' . $user->id;
+        if (Cache::has($activeKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'គណនីនេះកំពុងត្រូវបានប្រើប្រាស់នៅលើឧបករណ៍ផ្សេងហើយ។ សូមចាកចេញពីឧបករណ៍នោះជាមុនសិន ឬទាក់ទង Admin។',
+                'code'    => 'ALREADY_LOGGED_IN',
+            ], 403);
+        }
+
         AuthLog::updateOrCreate(
             ['user_id' => $user->id],
             [
@@ -474,6 +469,13 @@ class AuthController extends Controller
 
         $jwtService = app(\App\Services\JwtService::class);
         $token = $jwtService->generateToken($user);
+        $decoded = $jwtService->decodeToken($token);
+
+        // ✅ 2. រក្សាទុក jti សម្រាប់ចាក់សោ Session
+        if (!empty($decoded->jti)) {
+            $ttlSeconds = max(1, (int) ($decoded->exp ?? time()) - time());
+            Cache::put($activeKey, $decoded->jti, now()->addSeconds($ttlSeconds));
+        }
 
         return response()->json([
             'success'     => true,
@@ -481,19 +483,17 @@ class AuthController extends Controller
             'token'       => $token,
             'token_type'  => 'Bearer',
             'user'        => [
-                'id'        => $user->id,
-                'name'      => $user->name,
-                'email'     => $user->email,
-                'role_id'   => $user->role_id,
-                'role'      => $user->role?->name,
-                'image_url' => $user->image_url ?? $user->image ?? '',
+                'id'            => $user->id,
+                'name'          => $user->name,
+                'email'         => $user->email,
+                'role_id'       => $user->role_id,
+                'role'          => $user->role?->name,
+                'image_url'     => $user->image_url ?? $user->image ?? '',
                 'allowed_pages' => $user->allowed_pages,
             ],
             'message'     => 'ចូលប្រព័ន្ធបានជោគជ័យ',
         ]);
     }
-
-
 
 
     public function verifyOtp(Request $request)
@@ -503,7 +503,8 @@ class AuthController extends Controller
             'otp'   => 'required|digits:6',
         ]);
 
-        $cachedOtp = Cache::get('login_otp_' . $request->email);
+        $email = strtolower(trim($request->email));
+        $cachedOtp = Cache::get('login_otp_' . $email);
 
         if (!$cachedOtp || (string) $cachedOtp !== (string) $request->otp) {
             return response()->json([
@@ -512,9 +513,20 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user = User::where('email', $request->email)->firstOrFail();
+        $user = User::with('role:id,name')->where('email', $email)->firstOrFail();
 
-        Cache::forget('login_otp_' . $request->email);
+        // ✅ 1. ការពារការ Login ជាន់គ្នាលើ User តែមួយ
+        $activeKey = 'jwt_active_jti_user_' . $user->id;
+        if (Cache::has($activeKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'គណនីនេះកំពុងត្រូវបានប្រើប្រាស់នៅលើឧបករណ៍ផ្សេងហើយ។ សូមចាកចេញពីឧបករណ៍នោះជាមុនសិន ឬទាក់ទង Admin។',
+                'code'    => 'ALREADY_LOGGED_IN',
+            ], 403);
+        }
+
+        Cache::forget('login_otp_' . $email);
+
         AuthLog::updateOrCreate(
             ['user_id' => $user->id],
             [
@@ -523,15 +535,33 @@ class AuthController extends Controller
             ]
         );
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // ✅ 2. ប្តូរពី Sanctum មកប្រើ JWT ឱ្យស្របជាមួយ jwt.auth middleware
+        $jwtService = app(\App\Services\JwtService::class);
+        $token = $jwtService->generateToken($user);
+        $decoded = $jwtService->decodeToken($token);
+
+        // ✅ 3. រក្សាទុក jti សម្រាប់ចាក់សោ Session
+        if (!empty($decoded->jti)) {
+            $ttlSeconds = max(1, (int) ($decoded->exp ?? time()) - time());
+            Cache::put($activeKey, $decoded->jti, now()->addSeconds($ttlSeconds));
+        }
 
         return response()->json([
-            'success' => true,
-            'token'   => $token,
-            'user'    => $user->load('role'),
+            'success'    => true,
+            'token'      => $token,
+            'token_type' => 'Bearer',
+            'user'       => [
+                'id'            => $user->id,
+                'name'          => $user->name,
+                'email'         => $user->email,
+                'role_id'       => $user->role_id,
+                'role'          => $user->role?->name,
+                'image_url'     => $user->image_url ?? $user->image ?? '',
+                'allowed_pages' => $user->allowed_pages,
+            ],
+            'message'    => 'ផ្ទៀងផ្ទាត់ OTP និងចូលប្រព័ន្ធបានជោគជ័យ',
         ]);
     }
-
 
     public function resendOtp(Request $request)
     {
@@ -555,8 +585,6 @@ class AuthController extends Controller
             'message' => 'បានផ្ញើលេខកូដ OTP ថ្មីទៅអ៊ីមែលរបស់អ្នកហើយ',
         ]);
     }
-
-
 
 
     public function sendResetOtp(Request $request)
@@ -656,43 +684,6 @@ class AuthController extends Controller
         ]);
     }
 
-    // public function logout(Request $request)
-    // {
-    //     $authHeader = (string) $request->header('Authorization', '');
-    //     $token = str_starts_with($authHeader, 'Bearer ') ? trim(substr($authHeader, 7)) : '';
-
-    //     if ($token !== '') {
-    //         $jwtService = app(\App\Services\JwtService::class);
-    //         $decoded = $jwtService->decodeToken($token);
-
-    //         if ($decoded) {
-    //             if (!empty($decoded->jti)) {
-    //                 $ttlSeconds = max(1, ($decoded->exp ?? time()) - time());
-    //                 \Illuminate\Support\Facades\Cache::put(
-    //                     'jwt_blacklist_' . $decoded->jti,
-    //                     true,
-    //                     now()->addSeconds($ttlSeconds)
-    //                 );
-    //             }
-
-    //             if (!empty($decoded->sub)) {
-    //                 \App\Models\AuthLog::updateOrCreate(
-    //                     ['user_id' => $decoded->sub],
-    //                     [
-    //                         'action'    => 'LOGOUT',
-    //                         'timestamp' => now(),
-    //                     ]
-    //                 );
-    //             }
-    //         }
-    //     }
-
-    //     return response()->json([
-    //         'success' => true,
-    //         'message' => 'ចាកចេញពីប្រព័ន្ធបានជោគជ័យ',
-    //     ]);
-    // }
-
     public function logout(Request $request)
     {
         $userId = null;
@@ -700,7 +691,6 @@ class AuthController extends Controller
         $token = str_starts_with($authHeader, 'Bearer ') ? trim(substr($authHeader, 7)) : '';
 
         if ($token !== '') {
-            // ១. សាកល្បង decode ជា JWT token (សម្រាប់ login តាម email)
             try {
                 $jwtService = app(\App\Services\JwtService::class);
                 $decoded = $jwtService->decodeToken($token);
@@ -713,7 +703,7 @@ class AuthController extends Controller
 
                     if (!empty($jti)) {
                         $ttlSeconds = max(1, (int) ($exp ?? time()) - time());
-                        \Illuminate\Support\Facades\Cache::put(
+                        Cache::put(
                             'jwt_blacklist_' . $jti,
                             true,
                             now()->addSeconds($ttlSeconds)
@@ -725,10 +715,8 @@ class AuthController extends Controller
                     }
                 }
             } catch (\Throwable $e) {
-                // មិនមែន JWT token (អាចជា Sanctum token)
             }
 
-            // ២. បើមិនទាន់បាន userId ទេ សាកល្បងរកពី Sanctum token (សម្រាប់ login with Google)
             if (!$userId && class_exists(\Laravel\Sanctum\PersonalAccessToken::class)) {
                 $accessToken = \Laravel\Sanctum\PersonalAccessToken::findToken($token);
                 if ($accessToken) {
@@ -738,12 +726,14 @@ class AuthController extends Controller
             }
         }
 
-        // ៣. Fallback ទៅ authenticated user
+
         if (!$userId) {
             $userId = $request->user()?->id ?? Auth::id();
         }
 
         if ($userId) {
+            Cache::forget('jwt_active_jti_user_' . (int) $userId);
+
             AuthLog::updateOrCreate(
                 ['user_id' => (int) $userId],
                 [
@@ -759,20 +749,35 @@ class AuthController extends Controller
         ]);
     }
 
+
+
     public function refreshToken(Request $request)
     {
         $user = $request->user();
         $payload = $request->attributes->get('jwt_payload');
+
         if ($payload && !empty($payload->jti)) {
             $ttlSeconds = max(1, ($payload->exp ?? time()) - time());
-            \Illuminate\Support\Facades\Cache::put(
+            Cache::put(
                 'jwt_blacklist_' . $payload->jti,
                 true,
                 now()->addSeconds($ttlSeconds)
             );
         }
+
         $jwtService = app(\App\Services\JwtService::class);
         $newToken = $jwtService->generateToken($user);
+        $newDecoded = $jwtService->decodeToken($newToken);
+
+        // ✅ 4. Update active_jti ទៅ Token ថ្មី កុំឱ្យ Session ខ្លួនឯងដាច់
+        if (!empty($newDecoded->jti)) {
+            $newTtl = max(1, (int) ($newDecoded->exp ?? time()) - time());
+            Cache::put(
+                'jwt_active_jti_user_' . $user->id,
+                $newDecoded->jti,
+                now()->addSeconds($newTtl)
+            );
+        }
 
         return response()->json([
             'success' => true,
@@ -784,7 +789,11 @@ class AuthController extends Controller
     public function adminForceLogoutUser(int $id)
     {
         $user = User::findOrFail($id);
+
         Cache::put("jwt_force_logout_user_{$user->id}", time(), now()->addDays(7));
+        // ✅ 5. ដោះសោ active_jti ដើម្បីឱ្យ User Login ពី Device ថ្មីបានវិញ
+        Cache::forget("jwt_active_jti_user_{$user->id}");
+
         if (class_exists(\App\Models\AuthLog::class)) {
             $latestLog = \App\Models\AuthLog::where('user_id', $user->id)
                 ->latest('id')
@@ -808,6 +817,8 @@ class AuthController extends Controller
             'message' => "បានបង្ខំគណនី {$user->name} ចាកចេញពីប្រព័ន្ធដោយជោគជ័យ",
         ]);
     }
+
+
 
     public function loginLogs(Request $request)
     {

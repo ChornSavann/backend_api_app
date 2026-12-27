@@ -21,6 +21,7 @@ class JwtAuthenticate
             return response()->json([
                 'success' => false,
                 'message' => 'មិនមាន Bearer Token ទេ',
+                'code'    => 'TOKEN_MISSING',
             ], 401);
         }
 
@@ -31,6 +32,7 @@ class JwtAuthenticate
             return response()->json([
                 'success' => false,
                 'message' => 'JWT Token មិនត្រឹមត្រូវ ឬផុតកំណត់ហើយ',
+                'code'    => 'TOKEN_INVALID',
             ], 401);
         }
 
@@ -38,6 +40,7 @@ class JwtAuthenticate
             return response()->json([
                 'success' => false,
                 'message' => 'Token នេះត្រូវបានចាកចេញ (Logout) រួចហើយ',
+                'code'    => 'TOKEN_BLACKLISTED',
             ], 401);
         }
 
@@ -46,17 +49,28 @@ class JwtAuthenticate
             return response()->json([
                 'success' => false,
                 'message' => 'រកមិនឃើញគណនីអ្នកប្រើប្រាស់ទេ',
+                'code'    => 'USER_NOT_FOUND',
             ], 401);
         }
 
         $forcedAt = Cache::get('jwt_force_logout_user_' . $user->id);
-        $issuedAt = $decoded->iat ?? 0;
+        $issuedAt = (int) ($decoded->iat ?? 0);
         if ($forcedAt && $issuedAt <= (int) $forcedAt) {
             return response()->json([
                 'success' => false,
                 'message' => 'Session របស់អ្នកត្រូវបាន Admin បញ្ឈប់ (Force Logout)',
+                'code'    => 'FORCE_LOGOUT',
             ], 401);
         }
+        $activeJti = Cache::get('jwt_active_jti_user_' . $user->id);
+        if ($activeJti && !empty($decoded->jti) && $decoded->jti !== $activeJti) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Session របស់អ្នកមិនត្រឹមត្រូវ សូមចូលគណនីម្តងទៀត',
+                'code'    => 'FORCE_LOGOUT',
+            ], 401);
+        }
+
         $request->setUserResolver(fn() => $user);
         $request->attributes->set('jwt_payload', $decoded);
 

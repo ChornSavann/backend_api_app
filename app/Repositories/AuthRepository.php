@@ -14,10 +14,7 @@ class AuthRepository implements AuthInterface
         return User::all();
     }
 
-    // public function findByEmail(string $email): ?User
-    // {
-    //     return User::where('email', $email)->first();
-    // }
+ 
 
     public function findByEmail(string $email): ?User
     {
@@ -28,14 +25,10 @@ class AuthRepository implements AuthInterface
         return User::create($data);
     }
 
-    // public function getLogs(): Collection
-    // {
-    //     return AuthLog::with('user')->orderBy('timestamp', 'desc')->get();
-    // }
+   
 
     public function getLogs(): Collection
     {
-        // ✅ ប្រើ 'user.role' ដើម្បីទាញយកទិន្នន័យ Role តាមរយៈ User
         return AuthLog::with(['user.role'])
             ->orderBy('timestamp', 'desc')
             ->get();
