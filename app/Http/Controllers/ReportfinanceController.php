@@ -646,6 +646,8 @@ class ReportfinanceController extends Controller
     }
 
 
+
+    
     private function getDashboardMonthlyTrends(Carbon $now): array
     {
         $labels = [];
@@ -655,7 +657,7 @@ class ReportfinanceController extends Controller
         $aov    = [];
 
         for ($i = 11; $i >= 0; $i--) {
-            $mDate = $now->copy()->subMonths($i);
+            $mDate = $now->copy()->startOfMonth()->subMonths($i);
             $mNum  = $mDate->month;
             $yNum  = $mDate->year;
 
