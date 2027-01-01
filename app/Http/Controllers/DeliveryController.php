@@ -13,13 +13,47 @@ use Illuminate\Validation\Rule;
 class DeliveryController extends Controller
 {
 
+    // public function index(Request $request)
+    // {
+    //     $query = Delivery::with(['order', 'order.customer'])
+    //         ->orderBy('created_at', 'desc');
+    //     if ($request->filled('status') && $request->status !== 'all') {
+    //         $query->where('status', $request->status);
+    //     }
+    //     if ($request->filled('search')) {
+    //         $q = trim($request->search);
+    //         $query->where(function ($sub) use ($q) {
+    //             $sub->where('receiver_name', 'like', "%{$q}%")
+    //                 ->orWhere('receiver_phone', 'like', "%{$q}%")
+    //                 ->orWhere('delivery_address', 'like', "%{$q}%")
+    //                 ->orWhere('delivery_partner', 'like', "%{$q}%")
+    //                 ->orWhereHas('order', function ($oq) use ($q) {
+    //                     $oq->where('order_number', 'like', "%{$q}%");
+    //                 });
+    //         });
+    //     }
+
+    //     $deliveries = $query->get();
+
+    //     return response()->json([
+    //         'status' => true,
+    //         'message' => 'ទាញយកបញ្ជីដឹកជញ្ជូនបានជោគជ័យ',
+    //         'data' => $deliveries,
+    //     ], 200);
+    // }
     public function index(Request $request)
     {
         $query = Delivery::with(['order', 'order.customer'])
             ->orderBy('created_at', 'desc');
+
+        if ($request->filled('year') && $request->year !== 'all') {
+            $query->whereYear('created_at', (int) $request->year);
+        }
+
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
         }
+
         if ($request->filled('search')) {
             $q = trim($request->search);
             $query->where(function ($sub) use ($q) {

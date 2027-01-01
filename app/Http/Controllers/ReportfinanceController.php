@@ -134,23 +134,54 @@ class ReportfinanceController extends Controller
 
     public function saleReport(Request $request)
     {
+        $year = $request->input('year');
+        $selectedYear = $year ? (int) $year : null;
 
-        $sales = Order::with(['customer', 'store', 'details.product'])->orderBy('created_at', 'DESC')->get();
+        $availableYears = Order::selectRaw('YEAR(created_at) as year')
+            ->distinct()
+            ->orderByDesc('year')
+            ->pluck('year')
+            ->filter()
+            ->map(fn($y) => (int) $y)
+            ->values()
+            ->toArray();
+
+        $currentYear = (int) now()->year;
+        if (!in_array($currentYear, $availableYears, true)) {
+            array_unshift($availableYears, $currentYear);
+            rsort($availableYears);
+        }
+
+        $query = Order::with(['customer', 'store', 'details.product'])
+            ->orderBy('created_at', 'DESC');
+
+        if ($selectedYear) {
+            $query->whereYear('created_at', $selectedYear);
+        }
+
+        $sales = $query->get();
 
         return response()->json([
-            'success' => true,
-            'data' => $sales
+            'success'         => true,
+            'year'            => $selectedYear,
+            'available_years' => $availableYears,
+            'data'            => $sales,
         ]);
     }
 
+    
+    
     public function historyReport(Request $request)
     {
         try {
             $perPage = (int) $request->input('per_page', 20);
 
-            // ✅ កែពី ::orderBy មកជា ->orderBy និងទាញយក customer, user, delivery
             $query = Order::with(['customer', 'user', 'delivery'])
                 ->orderBy('created_at', 'DESC');
+
+            if ($request->filled('year') && $request->year !== 'all') {
+                $query->whereYear('created_at', (int) $request->year);
+            }
 
             if ($request->filled('status') && $request->status !== 'all') {
                 $query->where('status', $request->status);
@@ -247,11 +278,17 @@ class ReportfinanceController extends Controller
     }
 
 
+
+
     public function purchaseHistoryReport(Request $request)
     {
-        $purchases = Purchase::with(['supplier', 'items.product'])
-            ->orderBy('created_at', 'DESC')
-            ->get();
+        $query = Purchase::with(['supplier', 'items.product']);
+
+        if ($request->filled('year') && $request->year !== 'all') {
+            $query->whereYear('created_at', (int) $request->year);
+        }
+
+        $purchases = $query->orderBy('created_at', 'DESC')->get();
 
         return response()->json([
             'success' => true,
@@ -263,22 +300,47 @@ class ReportfinanceController extends Controller
 
     public function customerReport(Request $request)
     {
-        $customers = Customer::with(['orders' => function ($query) {
-            $query->where('status', '!=', 'cancelled')
-                ->with('details.product');
+        $year = $request->input('year');
+        $selectedYear = $year ? (int) $year : null;
+
+        // ទាញយកបញ្ជីឆ្នាំដែលមានទិន្នន័យការកម្ម៉ង់ (orders)
+        $availableYears = Order::selectRaw('YEAR(created_at) as year')
+            ->where('status', '!=', 'cancelled')
+            ->distinct()
+            ->orderByDesc('year')
+            ->pluck('year')
+            ->filter()
+            ->map(fn($y) => (int) $y)
+            ->values()
+            ->toArray();
+
+        $currentYear = (int) now()->year;
+        if (!in_array($currentYear, $availableYears, true)) {
+            array_unshift($availableYears, $currentYear);
+            rsort($availableYears);
+        }
+
+        $orderFilter = function ($query) use ($selectedYear) {
+            $query->where('status', '!=', 'cancelled');
+            if ($selectedYear) {
+                $query->whereYear('created_at', $selectedYear);
+            }
+        };
+
+        $customers = Customer::with(['orders' => function ($query) use ($orderFilter) {
+            $orderFilter($query);
+            $query->with('details.product');
         }])
-            ->withCount(['orders' => function ($query) {
-                $query->where('status', '!=', 'cancelled');
-            }])
-            ->withSum(['orders as total_spent' => function ($query) {
-                $query->where('status', '!=', 'cancelled');
-            }], 'total_amount')
+            ->withCount(['orders' => $orderFilter])
+            ->withSum(['orders as total_spent' => $orderFilter], 'total_amount')
             ->orderBy('total_spent', 'DESC')
             ->get();
 
         return response()->json([
-            'success' => true,
-            'data' => $customers
+            'success'         => true,
+            'year'            => $selectedYear,
+            'available_years' => $availableYears,
+            'data'            => $customers,
         ]);
     }
 
@@ -586,15 +648,33 @@ class ReportfinanceController extends Controller
 
 
 
+
+
     public function getDashboardAnalytics(Request $request): JsonResponse
     {
         try {
-            $now        = Carbon::now();
-            $trend      = $this->getDashboardMonthlyTrends($now);
-            $kpis       = $this->getDashboardKpiMetrics($now, $trend);
-            $cats       = $this->getDashboardCategoryBreakdown();
-            $tops       = $this->getDashboardTopProducts();
-            $rec        = $this->getDashboardRecentOrders();
+            $now = Carbon::now();
+
+            // ទាញយកបញ្ជីឆ្នាំដែលមានទិន្នន័យក្នុង table orders
+            $availableYears = Order::selectRaw('DISTINCT YEAR(created_at) as year')
+                ->whereNotNull('created_at')
+                ->orderByDesc('year')
+                ->pluck('year')
+                ->map(fn($y) => (int) $y)
+                ->toArray();
+
+            if (!in_array($now->year, $availableYears, true)) {
+                array_unshift($availableYears, $now->year);
+            }
+
+            // អាចផ្ញើ ?year=2026 ពី Frontend បាន បើមិនផ្ញើទេ វាយកឆ្នាំបច្ចុប្បន្ន (2027)
+            $year = (int) $request->query('year', $now->year);
+
+            $trend      = $this->getDashboardMonthlyTrends($year);
+            $kpis       = $this->getDashboardKpiMetrics($now, $year, $trend);
+            $cats       = $this->getDashboardCategoryBreakdown($year);
+            $tops       = $this->getDashboardTopProducts($year);
+            $rec        = $this->getDashboardRecentOrders($year);
             $collection = $this->getDashboardCollectionSummary($now);
             $stock      = $this->getDashboardStockSummary();
 
@@ -606,18 +686,22 @@ class ReportfinanceController extends Controller
                 $tops
             );
 
+            $comboLength = $now->year === $year ? $now->month : 12;
+
             return response()->json([
                 'success' => true,
                 'data'    => [
+                    'year'               => $year,
+                    'available_years'    => $availableYears,
                     'kpis'               => $kpis['formatted'],
                     'trend'              => [
                         'labels' => $trend['labels'],
                         'values' => $trend['sales'],
                     ],
                     'combo'              => [
-                        'months' => array_slice($trend['labels'], -7),
-                        'sales'  => array_slice($trend['sales'], -7),
-                        'orders' => array_slice($trend['orders'], -7),
+                        'months' => array_slice($trend['labels'], 0, $comboLength),
+                        'sales'  => array_slice($trend['sales'], 0, $comboLength),
+                        'orders' => array_slice($trend['orders'], 0, $comboLength),
                     ],
                     'categories'         => $cats['items'],
                     'category_total'     => $cats['total'],
@@ -645,10 +729,8 @@ class ReportfinanceController extends Controller
         return round((($current - $previous) / $previous) * 100, 1);
     }
 
-
-
-    
-    private function getDashboardMonthlyTrends(Carbon $now): array
+    // 1. បង្ហាញ Jan -> Dec នៃឆ្នាំដែលបានជ្រើសរើស
+    private function getDashboardMonthlyTrends(int $year): array
     {
         $labels = [];
         $sales  = [];
@@ -656,22 +738,20 @@ class ReportfinanceController extends Controller
         $cust   = [];
         $aov    = [];
 
-        for ($i = 11; $i >= 0; $i--) {
-            $mDate = $now->copy()->startOfMonth()->subMonths($i);
-            $mNum  = $mDate->month;
-            $yNum  = $mDate->year;
+        for ($mNum = 1; $mNum <= 12; $mNum++) {
+            $mDate = Carbon::createFromDate($year, $mNum, 1);
 
             $mSale = (float) Order::where('status', '!=', 'cancelled')
-                ->whereYear('created_at', $yNum)
+                ->whereYear('created_at', $year)
                 ->whereMonth('created_at', $mNum)
                 ->sum('total_amount');
 
             $mOrd = (int) Order::where('status', '!=', 'cancelled')
-                ->whereYear('created_at', $yNum)
+                ->whereYear('created_at', $year)
                 ->whereMonth('created_at', $mNum)
                 ->count();
 
-            $mCus = (int) Customer::whereYear('created_at', $yNum)
+            $mCus = (int) Customer::whereYear('created_at', $year)
                 ->whereMonth('created_at', $mNum)
                 ->count();
 
@@ -691,16 +771,22 @@ class ReportfinanceController extends Controller
         ];
     }
 
-
-    private function getDashboardKpiMetrics(Carbon $now, array $trend): array
+    // 2. KPI សរុបក្នុងឆ្នាំដែលបានជ្រើសរើស
+    private function getDashboardKpiMetrics(Carbon $now, int $year, array $trend): array
     {
         $thisMonthStart = $now->copy()->startOfMonth();
         $lastMonthStart = $now->copy()->subMonth()->startOfMonth();
         $lastMonthEnd   = $now->copy()->subMonth()->endOfMonth();
 
-        $totalSales     = (float) Order::where('status', '!=', 'cancelled')->sum('total_amount');
-        $totalOrders    = (int) Order::where('status', '!=', 'cancelled')->count();
-        $totalCustomers = (int) Customer::count();
+        $totalSales = (float) Order::where('status', '!=', 'cancelled')
+            ->whereYear('created_at', $year)
+            ->sum('total_amount');
+
+        $totalOrders = (int) Order::where('status', '!=', 'cancelled')
+            ->whereYear('created_at', $year)
+            ->count();
+
+        $totalCustomers = (int) Customer::whereYear('created_at', $year)->count();
         $avgOrderValue  = $totalOrders > 0 ? round($totalSales / $totalOrders, 2) : 0;
 
         $thisMonthSales = (float) Order::where('status', '!=', 'cancelled')
@@ -724,27 +810,29 @@ class ReportfinanceController extends Controller
         $custChange   = $this->calculatePercentageChange((float) $thisMonthCust, (float) $lastMonthCust);
         $aovChange    = $this->calculatePercentageChange($thisMonthAov, $lastMonthAov);
 
+        $sparkLength = $now->year === $year ? $now->month : 12;
+
         return [
             'formatted' => [
                 'total_sales' => [
                     'target' => round($totalSales, 2),
                     'change' => $salesChange,
-                    'spark'  => array_slice($trend['sales'], -8),
+                    'spark'  => array_slice($trend['sales'], 0, $sparkLength),
                 ],
                 'total_orders' => [
                     'target' => $totalOrders,
                     'change' => $ordersChange,
-                    'spark'  => array_slice($trend['orders'], -8),
+                    'spark'  => array_slice($trend['orders'], 0, $sparkLength),
                 ],
                 'total_customers' => [
                     'target' => $totalCustomers,
                     'change' => $custChange,
-                    'spark'  => array_slice($trend['cust'], -8),
+                    'spark'  => array_slice($trend['cust'], 0, $sparkLength),
                 ],
                 'avg_order_value' => [
                     'target' => $avgOrderValue,
                     'change' => $aovChange,
-                    'spark'  => array_slice($trend['aov'], -8),
+                    'spark'  => array_slice($trend['aov'], 0, $sparkLength),
                 ],
             ],
             'raw' => [
@@ -756,8 +844,8 @@ class ReportfinanceController extends Controller
         ];
     }
 
-
-    private function getDashboardCategoryBreakdown(): array
+    // 3. Sales by Category (តាមឆ្នាំ)
+    private function getDashboardCategoryBreakdown(int $year): array
     {
         $palette = ['#0f766e', '#3b82f6', '#f59e0b', '#8b5cf6', '#84cc16', '#a3b5b2'];
 
@@ -766,6 +854,7 @@ class ReportfinanceController extends Controller
             ->join('products', 'order_details.product_id', '=', 'products.id')
             ->leftJoin('category', 'products.category_id', '=', 'category.id')
             ->where('orders.status', '!=', 'cancelled')
+            ->whereYear('orders.created_at', $year)
             ->select(
                 DB::raw("COALESCE(category.name, 'Others') as name"),
                 DB::raw('SUM(order_details.total_price) as amount')
@@ -793,13 +882,14 @@ class ReportfinanceController extends Controller
         ];
     }
 
-
-    private function getDashboardTopProducts(): array
+    // 4. Top 5 Products (តាមឆ្នាំ)
+    private function getDashboardTopProducts(int $year): array
     {
         return DB::table('order_details')
             ->join('orders', 'order_details.order_id', '=', 'orders.id')
             ->join('products', 'order_details.product_id', '=', 'products.id')
             ->where('orders.status', '!=', 'cancelled')
+            ->whereYear('orders.created_at', $year)
             ->select(
                 'products.name',
                 DB::raw('SUM(order_details.total_price) as amount'),
@@ -818,10 +908,11 @@ class ReportfinanceController extends Controller
             })->toArray();
     }
 
-
-    private function getDashboardRecentOrders(): array
+    // 5. Recent Orders (តាមឆ្នាំ)
+    private function getDashboardRecentOrders(int $year): array
     {
         return Order::with('customer')
+            ->whereYear('created_at', $year)
             ->orderByDesc('created_at')
             ->limit(5)
             ->get()
@@ -839,6 +930,8 @@ class ReportfinanceController extends Controller
                 ];
             })->toArray();
     }
+
+
 
 
     private function buildDashboardInsights(
